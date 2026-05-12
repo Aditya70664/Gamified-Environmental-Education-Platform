@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Eco Speed Challenge — 15 Levels</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg1:#0b6b3a; --bg2:#2ea043;
+    --card-bg: rgba(0,0,0,0.88);
+    --accent:#ffdc00;
+    --correct:#2ecc71;
+    --wrong:#e74c3c;
+    --option:#1f9be0;
+    --option-hover:#1978b0;
+  }
+  html,body{height:100%;margin:0;font-family:'Bebas Neue',cursive;}
+  body{
+    display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(90deg,var(--bg1),var(--bg2));
+    color:#fff;
+  }
+
+  .card{
+    width:760px;
+    max-width:96vw;
+    background:var(--card-bg);
+    border-radius:14px;
+    padding:20px;
+    box-shadow:0 12px 40px rgba(0,0,0,0.6);
+  }
+
+  .top-row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .left-info{display:flex;gap:18px;align-items:center}
+  .level-badge{background:#0b3b25;padding:8px 14px;border-radius:8px;font-size:20px}
+  .score{font-size:20px}
+  .timers{display:flex;gap:12px;align-items:center}
+  .timer{background:#071a12;padding:8px 12px;border-radius:8px;font-size:18px}
+
+  .main{
+    margin-top:14px;
+    display:grid;
+    grid-template-columns: 1fr 280px;
+    gap:18px;
+  }
+
+  .question-panel{padding:10px}
+  .question { font-size:30px; margin-bottom:14px; min-height:72px; }
+
+  .options{display:flex;flex-direction:column;gap:10px}
+  .option{
+    background:var(--option);
+    padding:12px 14px;
+    border-radius:10px;
+    cursor:pointer;
+    font-size:20px;
+    transition:transform .12s, background .12s;
+    user-select:none;
+  }
+  .option:hover{transform:scale(1.02); background:var(--option-hover)}
+  .option.disabled{opacity:.6;pointer-events:none}
+  .option.correct{background:var(--correct)}
+  .option.wrong{background:var(--wrong)}
+
+  .side-panel{
+    background:rgba(255,255,255,0.03);
+    padding:12px;border-radius:10px;
+  }
+  .panel-row{margin-bottom:12px;font-size:18px}
+  .progress-bar-wrap{background:#333;border-radius:10px;height:18px;overflow:hidden}
+  .progress-bar{height:100%;background:var(--accent);width:0%;transition:width .4s}
+
+  .controls{display:flex;gap:12px;margin-top:12px}
+  .btn{
+    background:#ffdc00;padding:10px 16px;border-radius:10px;border:none;font-size:18px;cursor:pointer;
+  }
+  .btn.secondary{background:#1f9be0}
+  .msg{margin-top:14px;font-size:18px}
+
+  .muted{opacity:.9;font-family:Arial,Helvetica,sans-serif;font-size:14px}
+
+  @media (max-width:880px){
+    .main{grid-template-columns:1fr; }
+    .side-panel{order:2}
+  }
+</style>
+</head>
+<body>
+
+<!-- Start Card -->
+<div class="card" id="startCard">
+  <div class="top-row">
+    <div class="left-info">
+      <div style="font-size:22px">🌱 <strong>Eco Speed Challenge</strong></div>
+      <div class="muted">Learn eco-friendly habits while you play!</div>
+    </div>
+    <div class="timers muted">Rules: 10s/question · 10 attempts in challenge · starting 90s challenge</div>
+  </div>
+
+  <div style="margin-top:18px">
+    <h1 style="font-size:36px; margin:6px 0">Ready to level up your eco-knowledge?</h1>
+    <p class="muted">Complete <strong>10 attempts</strong> (answer or timeout) within the challenge time to pass each level. There are 15 levels. Challenge time starts at <strong>90s</strong> for Level 1 and decreases by <strong>5s</strong> each level. Each question gives you <strong>10s</strong>.</p>
+    <div style="display:flex;gap:12px;margin-top:18px">
+      <button id="startBtn" class="btn">▶ Start Game</button>
+      <button id="howBtn" class="btn secondary">How it works</button>
+    </div>
+  </div>
+</div>
+
+<!-- Game Card -->
+<div class="card" id="gameCard" style="display:none">
+  <div class="top-row">
+    <div class="left-info">
+      <div class="level-badge" id="levelBadge">Level: 1</div>
+      <div class="score" id="scoreDisplay">Score: 0</div>
+      <div class="muted">| Attempts this level: <span id="attemptsDisplay">0</span>/10</div>
+    </div>
+
+    <div class="timers">
+      <div class="timer">Q timer: <span id="qTimer">10</span>s</div>
+      <div class="timer">Challenge: <span id="cTimer">90</span>s</div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="question-panel">
+      <div class="question" id="questionText">Loading...</div>
+      <div class="options" id="optionsContainer"></div>
+
+      <div class="controls" style="margin-top:16px">
+        <button class="btn secondary" id="nextBtn">Next</button>
+      </div>
+
+      <div class="msg" id="feedbackMsg"></div>
+    </div>
+
+    <div class="side-panel">
+      <div class="panel-row"><strong>Progress (Level)</strong></div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar" id="roundProgress"></div>
+      </div>
+
+      <div class="panel-row" style="margin-top:16px"><strong>Level info</strong>
+        <div class="muted" id="levelInfo">Finish 10 attempts in the challenge time to level up. Challenge time reduces by 5s each level.</div>
+      </div>
+
+      <div class="panel-row" id="levelTasks"><strong>Questions left in level pool:</strong><div class="muted" id="poolCount"></div></div>
+
+      <div style="margin-top:20px" class="muted">Tips:
+        <ul style="margin:8px 0 0 18px">
+          <li>Yes/No appears as two options.</li>
+          <li>Each attempted question counts toward the 10 attempts (correct/wrong/timeout).</li>
+          <li>If challenge time runs out before 10 attempts → level fail.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- End Card -->
+<div class="card" id="endCard" style="display:none">
+  <h2 id="endTitle">Game Over</h2>
+  <p id="endMessage" class="muted"></p>
+  <p id="finalScore" style="font-size:20px"></p>
+  <div style="display:flex;gap:12px;margin-top:12px">
+    <button id="restartBtn" class="btn">🔄 Restart</button>
+    <button id="homeBtn" class="btn secondary">🏠 Home</button>
+  </div>
+</div>
+
+<!-- Sounds -->
+<audio id="soundCorrect" src="https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg"></audio>
+<audio id="soundWrong" src="https://actions.google.com/sounds/v1/cartoon/boing.ogg"></audio>
+<audio id="soundLevelUp" src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg"></audio>
+<audio id="soundGameOver" src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg"></audio>
+
+<script>
+/* ---------------- 150 Eco-themed questions grouped by level (10 questions per level) ----------------
+   Each entry: {q: "...", options: [...], a: "correct answer"}
+   There are 15 groups (levels), each with 10 unique questions.
+   Questions mix Multiple-choice and Yes/No (2-option).
+*/
+
+// For readability we create an array of 15 arrays. Each inner array contains 10 question objects.
+const LEVEL_QUESTIONS = [
+  // Level 1 (10)
+  [
+    {q:"Is recycling paper better than throwing it in the trash?", options:["Yes","No"], a:"Yes"},
+    {q:"Should you turn off lights when leaving a room to save energy?", options:["Yes","No"], a:"Yes"},
+    {q:"Which item is commonly recyclable curbside?", options:["Glass bottle","Ceramic plate","Used tissue","Styrofoam"], a:"Glass bottle"},
+    {q:"Is taking shorter showers helpful to conserve water?", options:["Yes","No"], a:"Yes"},
+    {q:"Which transport emits the least CO₂ per person for short trips?", options:["Car","Bicycle","Motorbike","Bus"], a:"Bicycle"},
+    {q:"Is using LED bulbs more energy efficient than incandescent bulbs?", options:["Yes","No"], a:"Yes"},
+    {q:"What should you put in a compost bin?", options:["Fruit peels","Plastic bottles","Glass","Metal cans"], a:"Fruit peels"},
+    {q:"Is reusable shopping bag better than single-use plastic bag?", options:["Yes","No"], a:"Yes"},
+    {q:"Should batteries be thrown in regular trash?", options:["Yes","No"], a:"No"},
+    {q:"Which saves water when washing dishes by hand?", options:["Leave tap running","Fill basin and wash","Rinse under high flow","Use boiling water"], a:"Fill basin and wash"}
+  ],
+
+  // Level 2 (10)
+  [
+    {q:"Which is a renewable energy source?", options:["Coal","Solar","Gas","Oil"], a:"Solar"},
+    {q:"Planting trees helps reduce which gas?", options:["Argon","Carbon Dioxide","Helium","Oxygen"], a:"Carbon Dioxide"},
+    {q:"Is carpooling helpful to reduce emissions per person?", options:["Yes","No"], a:"Yes"},
+    {q:"Which is biodegradable?", options:["Paper towel","Aluminum can","Plastic bottle","Glass jar"], a:"Paper towel"},
+    {q:"Is fixing items better than replacing them from an eco perspective?", options:["Yes","No"], a:"Yes"},
+    {q:"Which food packaging is generally biodegradable?", options:["Paper bag","Plastic wrap","Foil-lined bag","Styrofoam"], a:"Paper bag"},
+    {q:"Is buying local produce often better for reducing food miles?", options:["Yes","No"], a:"Yes"},
+    {q:"Which is a plant-based protein?", options:["Tofu","Bacon","Shrimp","Cheddar"], a:"Tofu"},
+    {q:"Which saves energy in summer: fans + higher thermostat or lowest AC?", options:["Fans + higher thermostat","Lowest AC"], a:"Fans + higher thermostat"},
+    {q:"Should you unplug chargers when not in use to reduce phantom load?", options:["Yes","No"], a:"Yes"}
+  ],
+
+  // Level 3 (10)
+  [
+    {q:"Which system captures rainwater for later use?", options:["Greywater","Rainwater harvesting","Desalination","Incineration"], a:"Rainwater harvesting"},
+    {q:"True or False: LED bulbs last longer and use less energy than CFLs.", options:["True","False"], a:"True"},
+    {q:"What does 'compost' primarily produce for soil?", options:["Plastic","Nutrients","Glass","Soap"], a:"Nutrients"},
+    {q:"Which energy source emits the least CO₂?", options:["Coal","Wind","Natural gas","Petrol"], a:"Wind"},
+    {q:"Is it better to buy durable goods than cheap throwaway items?", options:["Yes","No"], a:"Yes"},
+    {q:"Which habit reduces textile waste?", options:["Repairing clothes","Buying fast fashion","Burning old clothes","Throwing away"], a:"Repairing clothes"},
+    {q:"Which reduces food packaging waste?", options:["Buy in bulk","Buy single packs","Order pre-wrapped","Use disposable plates"], a:"Buy in bulk"},
+    {q:"Which is a way to reduce packaging waste when shopping?", options:["Buy in bulk","Buy individually wrapped","Buy more plastic","Choose smaller items"], a:"Buy in bulk"},
+    {q:"True or False: Driving electric vehicles always has zero environmental impact.", options:["True","False"], a:"False"},
+    {q:"Which action reduces indoor air pollution?", options:["Open windows for ventilation","Burn more candles","Smoke indoors","Use chemical cleaners heavily"], a:"Open windows for ventilation"}
+  ],
+
+  // Level 4 (10)
+  [
+    {q:"Which household appliance uses the most electricity on average?", options:["Refrigerator","Toaster","Lamp","Hair dryer"], a:"Refrigerator"},
+    {q:"Which fertilizer alternative is more eco-friendly?", options:["Compost","Synthetic fertilizer","Lead-based fertilizer","Excess nitrogen"], a:"Compost"},
+    {q:"True or False: Microbeads are harmful to marine life.", options:["True","False"], a:"True"},
+    {q:"Which reduces runoff and improves infiltration in cities?", options:["Permeable pavements","Concrete slabs","Asphalt roads","More parking lots"], a:"Permeable pavements"},
+    {q:"Which practice helps conserve ocean ecosystems?", options:["Marine protected areas","Overfishing","Use single-use plastics","Coastal dredging"], a:"Marine protected areas"},
+    {q:"Which is a low-carbon meat alternative?", options:["Tofu","Beef","Lamb","Pork"], a:"Tofu"},
+    {q:"Which packaging is easiest to recycle curbside?", options:["Cardboard box","Multi-material pouch","Waxed paper","Foil-lined bag"], a:"Cardboard box"},
+    {q:"Which tree-planting benefit helps rivers and streams?", options:["Shade and bank stability","Remove oxygen","Cause floods","Increase erosion"], a:"Shade and bank stability"},
+    {q:"Should you compost food scraps instead of sending them to landfill?", options:["Yes","No"], a:"Yes"},
+    {q:"Which is better for short trips under 2 km?", options:["Bicycle","Car","Helicopter","Cruise"], a:"Bicycle"}
+  ],
+
+  // Level 5 (10)
+  [
+    {q:"What is 'circular economy' about?", options:["Recycle/Reuse/Repair","Single-use goods","Burn everything","Export waste"], a:"Recycle/Reuse/Repair"},
+    {q:"Which crop practice reduces soil erosion?", options:["Contour farming","Monoculture","Clear-cutting","Slash-and-burn"], a:"Contour farming"},
+    {q:"What does 'carbon footprint' measure?", options:["Total greenhouse emissions","Weight of carbon","Number of trees","Soil carbon"], a:"Total greenhouse emissions"},
+    {q:"Which is a water-efficient irrigation technique?", options:["Drip irrigation","Flood irrigation","Overhead sprinklers","Ditch irrigation"], a:"Drip irrigation"},
+    {q:"Does proper recycling reduce the need for raw mining?", options:["Yes","No"], a:"Yes"},
+    {q:"What is upcycling? (example)", options:["Turning jar into planter","Throwing in landfill","Shredding and burning","Burying"], a:"Turning jar into planter"},
+    {q:"Which device reduces water use for toilets?", options:["Dual-flush system","Single-flush only","Open tank","Leaky valve"], a:"Dual-flush system"},
+    {q:"Which practice reduces indoor heating energy loss?", options:["Insulation","Open windows","No sealing","Thin walls"], a:"Insulation"},
+    {q:"Is buying local produce generally better for reducing food miles?", options:["Yes","No"], a:"Yes"},
+    {q:"Which action reduces single-use plastic straw waste?", options:["Use metal straw","Use many straws","Throw straws away","Use plastic frequently"], a:"Use metal straw"}
+  ],
+
+  // Level 6 (10)
+  [
+    {q:"Which is a renewable transport fuel option?", options:["Biodiesel","Coal oil","Petroleum","Kerosene"], a:"Biodiesel"},
+    {q:"Which gas contributes strongly to warming after CO₂?", options:["Methane","Oxygen","Argon","Neon"], a:"Methane"},
+    {q:"Which is an example of community-level waste reduction?", options:["Community composting","Burning trash","Dumping in river","Mixing hazardous waste"], a:"Community composting"},
+    {q:"True or False: Glass recycling can be reused indefinitely without quality loss.", options:["True","False"], a:"True"},
+    {q:"Which home upgrade reduces energy for heating/cooling?", options:["Insulation","Thin windows","No sealing","Remove doors"], a:"Insulation"},
+    {q:"Which reduces textile waste?", options:["Repairing clothes","Buying fast fashion","Washing rarely","Burning old clothes"], a:"Repairing clothes"},
+    {q:"Which is better than single-use plastic for drinks?", options:["Reusable bottle","Disposable cup","Plastic bottle","Straw"], a:"Reusable bottle"},
+    {q:"Is restoring wetlands beneficial for biodiversity and flood control?", options:["Yes","No"], a:"Yes"},
+    {q:"Which reduces emissions for long-distance freight?", options:["Rail over truck","Multiple small trucks","More air freight","Empty backhauls"], a:"Rail over truck"},
+    {q:"Which home behavior reduces electricity use for cooling?", options:["Close curtains","Open windows midday","Run extra lights","Use incandescent bulbs"], a:"Close curtains"}
+  ],
+
+  // Level 7 (10)
+  [
+    {q:"Which practice reduces post-harvest food loss?", options:["Better storage & cold chain","Less harvesting","Increased pesticides","Longer transport times"], a:"Better storage & cold chain"},
+    {q:"Which is a benefit of mixed-species forests vs monoculture?", options:["Higher resilience","Lower biodiversity","Faster disease spread","Lower carbon storage"], a:"Higher resilience"},
+    {q:"True or False: Plant-based diets can lower an individual's carbon footprint.", options:["True","False"], a:"True"},
+    {q:"Which material is often accepted at textile recycling centers?", options:["Old clothes","Broken glass","Leftover paint","Used batteries"], a:"Old clothes"},
+    {q:"Which urban design helps reduce car dependency?", options:["Transit-oriented development","Increase sprawl","More highways","Remove bike lanes"], a:"Transit-oriented development"},
+    {q:"Which label indicates sustainably sourced seafood?", options:["MSC certified","No label","Unknown","Random brand"], a:"MSC certified"},
+    {q:"Which home action reduces water heating energy use?", options:["Lowering water heater temp","Running extra hot water","Longer baths","Boiling water unnecessarily"], a:"Lowering water heater temp"},
+    {q:"Which is a simple way to reduce packaging waste?", options:["Buy unpackaged produce","Buy many single packs","Order everything online","Use disposable plates"], a:"Buy unpackaged produce"},
+    {q:"Is planting a mix of native plants better for pollinators than a single species lawn?", options:["Yes","No"], a:"Yes"},
+    {q:"Which technique helps farmers conserve water?", options:["Drip irrigation","Flood irrigation","Random watering","No irrigation"], a:"Drip irrigation"}
+  ],
+
+  // Level 8 (10)
+  [
+    {q:"Which international agreement aims to limit warming to well below 2°C?", options:["Paris Agreement","Kyoto Protocol","Montreal Protocol","Geneva Convention"], a:"Paris Agreement"},
+    {q:"Which pollutant causes acid rain?", options:["Sulfur dioxide (SO₂)","Oxygen","Helium","Nitrogen"], a:"Sulfur dioxide (SO₂)"},
+    {q:"Which renewable uses the kinetic energy of rivers and tides?", options:["Hydropower","Solar","Wind","Geothermal"], a:"Hydropower"},
+    {q:"Which greenhouse gas is short-lived but potent?", options:["Methane","Nitrogen","Argon","Oxygen"], a:"Methane"},
+    {q:"True or False: Urban green spaces can reduce local temperatures.", options:["True","False"], a:"True"},
+    {q:"Which reduces food waste at home?", options:["Meal planning","Buying impulsively","Over-ordering","Skipping leftovers"], a:"Meal planning"},
+    {q:"Which is a benefit of energy-efficient windows?", options:["Lower heating/cooling bills","Higher heat loss","More drafts","Shorter lifespan"], a:"Lower heating/cooling bills"},
+    {q:"Which alternative reduces single-use coffee cup waste?", options:["Bring reusable mug","Buy more disposable cups","Stack cups","Use plastic wrap"], a:"Bring reusable mug"},
+    {q:"Which helps coastal resilience against storms?", options:["Mangrove restoration","Remove mangroves","Pave coast","Increase dredging"], a:"Mangrove restoration"},
+    {q:"Which is a low-impact way to travel for city commuting?", options:["Public transit","Private car single occupant","Private helicopter","None"], a:"Public transit"}
+  ],
+
+  // Level 9 (10)
+  [
+    {q:"Which is a sustainable forestry practice?", options:["Selective logging","Clear-cutting","Slash-and-burn","No regulations"], a:"Selective logging"},
+    {q:"Which household product can be replaced by eco-friendly alternatives: chemical cleaner replacement?", options:["Vinegar & baking soda","More bleach","Extra solvent","More aerosols"], a:"Vinegar & baking soda"},
+    {q:"True or False: Microplastics are harmful to aquatic life.", options:["True","False"], a:"True"},
+    {q:"Which is a scalable battery tech for grid storage?", options:["Lithium-ion","Coal storage","Glass batteries (not practical)","Paper batteries"], a:"Lithium-ion"},
+    {q:"Which reduces methane from landfills?", options:["Capture landfill gas","Increase organic disposal","Open burning","Dumping in rivers"], a:"Capture landfill gas"},
+    {q:"Which policy sets a price on emissions?", options:["Carbon tax","Sales tax","Tourist tax","Import tariff"], a:"Carbon tax"},
+    {q:"Which home retrofit improves air tightness to save energy?", options:["Seal gaps & weatherstrip","Open cracks","No maintenance","Remove seals"], a:"Seal gaps & weatherstrip"},
+    {q:"Which sustainable finance tool supports green projects?", options:["Green bonds","Lottery","Standard savings","Junk bonds"], a:"Green bonds"},
+    {q:"Which soil practice increases organic matter?", options:["Add compost","Continuous plowing","Remove residues","Burn fields"], a:"Add compost"},
+    {q:"Which changes reduce single-use plastic in retail?", options:["Refill stations","Pre-wrapped everything","Offer more plastic","Discourage reusables"], a:"Refill stations"}
+  ],
+
+  // Level 10 (10)
+  [
+    {q:"Which practice reduces eutrophication in water bodies?", options:["Reduce fertilizer runoff","Add more fertilizer","Dump waste","Increase sewage"], a:"Reduce fertilizer runoff"},
+    {q:"Which technology helps buildings reduce cooling loads?", options:["Green roofs","Black roofs","Extra windows","Remove insulation"], a:"Green roofs"},
+    {q:"True or False: Afforestation always has only positive outcomes.", options:["True","False"], a:"False"},
+    {q:"Which tool tracks forest change from space?", options:["Satellite remote sensing","Newspaper","Telephone","Manual surveys only"], a:"Satellite remote sensing"},
+    {q:"Which is a negative impact of single-use plastics?", options:["Marine harm","Better soil","More trees","Cleaner beaches"], a:"Marine harm"},
+    {q:"Which fishing method is more sustainable?", options:["Selective gear","Bottom trawling","Blast fishing","Dynamite"], a:"Selective gear"},
+    {q:"Which improves urban air quality?", options:["Reduce vehicle emissions","Increase open burning","More coal plants","More idling"], a:"Reduce vehicle emissions"},
+    {q:"Which helps conserve freshwater ecosystems?", options:["Reduce withdrawals and pollution","Increase industrial discharge","Open dumping","Lower effluent treatment"], a:"Reduce withdrawals and pollution"},
+    {q:"Which is a renewable heat source for homes?", options:["Solar thermal","Coal furnace","Diesel heater","Wood waste without controls"], a:"Solar thermal"},
+    {q:"Which approach helps sustainable fisheries?", options:["Quotas and monitoring","No limits","Open access","Illegal fishing"], a:"Quotas and monitoring"}
+  ],
+
+  // Level 11 (10)
+  [
+    {q:"Which reduces lifecycle emissions of products?", options:["Design for durability","Planned obsolescence","More packaging","Single-use design"], a:"Design for durability"},
+    {q:"Which is a benefit of electric buses in cities?", options:["Lower tailpipe emissions","Higher tailpipe emissions","More noise","More smoke"], a:"Lower tailpipe emissions"},
+    {q:"True or False: Biodiversity loss can destabilize ecosystems.", options:["True","False"], a:"True"},
+    {q:"Which material recycling avoids mining for new ore for that metal?", options:["Metal recycling","Plastic mixing","Glass mixing","Paper burning"], a:"Metal recycling"},
+    {q:"Which practice reduces urban flooding?", options:["Increase green spaces","Pave more surfaces","Remove trees","Channelize all streams"], a:"Increase green spaces"},
+    {q:"Which is a benefit of renewable energy jobs?", options:["Local employment and clean energy","Only pollution","No jobs","Only imports"], a:"Local employment and clean energy"},
+    {q:"Which measure reduces energy lost in transmission?", options:["Upgrade grid infrastructure","Use old wires","Longer lines","Open circuits"], a:"Upgrade grid infrastructure"},
+    {q:"Which helps farmers adapt to climate change?", options:["Drought-resistant crops","Ignore weather changes","Overplant water crops","Remove diversity"], a:"Drought-resistant crops"},
+    {q:"Which plastic-reducing action helps restaurants?", options:["Switch to reusable dishes","Use more single-use cutlery","Increase plastic menus","No change"], a:"Switch to reusable dishes"},
+    {q:"Which is a community measure for resilience?", options:["Emergency planning and local networks","No planning","Only individual action","No communication"], a:"Emergency planning and local networks"}
+  ],
+
+  // Level 12 (10)
+  [
+    {q:"Which tech helps remove microplastics from wastewater?", options:["Advanced filtration","Just dilution","Burning","Open dumping"], a:"Advanced filtration"},
+    {q:"Which is a negative impact of peatland drainage?", options:["CO₂ release","CO₂ sequestration","Better biodiversity","More water retention"], a:"CO₂ release"},
+    {q:"True or False: Direct air capture is a negative-emissions technology.", options:["True","False"], a:"True"},
+    {q:"Which is a nature-based solution for coastal protection?", options:["Mangrove restoration","Seawalls everywhere","Concrete expansion","Remove wetlands"], a:"Mangrove restoration"},
+    {q:"Which practice reduces fertilizer runoff?", options:["Buffer strips","Dump fertilizer near streams","Increase heavy rains","No planting"], a:"Buffer strips"},
+    {q:"Which helps reduce waste in electronics?", options:["Right-to-repair policies","Sealed devices","No recycling","Short-lived devices"], a:"Right-to-repair policies"},
+    {q:"Which reduces emissions from buildings quickly?", options:["Improve energy efficiency","No insulation","Open windows during winter","High heating setpoints"], a:"Improve energy efficiency"},
+    {q:"Which policy incentivizes renewable deployment?", options:["Feed-in tariffs or auctions","Ban renewables","Increase coal","Remove subsidies"], a:"Feed-in tariffs or auctions"},
+    {q:"Which is an aquatic ecosystem service?", options:["Water purification","Air travel","Road building","Plastic discharge"], a:"Water purification"},
+    {q:"Which is a cost-effective way to reduce emissions in transport?", options:["Shift to public transit and active modes","More private cars","Longer commutes","Heavier trucks"], a:"Shift to public transit and active modes"}
+  ],
+
+  // Level 13 (10)
+  [
+    {q:"Which is a downside of first-generation biofuels?", options:["Use of food crops","No energy","High pollution","Impossible to produce"], a:"Use of food crops"},
+    {q:"Which is a scalable storage solution for grid flexibility?", options:["Pumped hydro and batteries","Small capacitors","Paper storage","Wood piles"], a:"Pumped hydro and batteries"},
+    {q:"True or False: Rewilding can help restore ecosystem functions.", options:["True","False"], a:"True"},
+    {q:"Which metric measures global average surface warming?", options:["Global Mean Surface Temperature","GDP","CPI","HDI"], a:"Global Mean Surface Temperature"},
+    {q:"Which is a policy to reduce plastic waste?", options:["Single-use plastic bans","Increase single-use plastics","Encourage open dumping","Avoid recycling"], a:"Single-use plastic bans"},
+    {q:"Which is a major greenhouse gas from agriculture?", options:["Methane","Helium","Argon","Neon"], a:"Methane"},
+    {q:"Which reduces post-harvest loss in developing regions?", options:["Improved storage and cold chain","Longer transport","Open dumping","No solutions"], a:"Improved storage and cold chain"},
+    {q:"Which approach helps coastal fisheries recover?", options:["Marine protected areas","Overfishing","Bottom trawling","Chemical blasting"], a:"Marine protected areas"},
+    {q:"Which helps cities adapt to heatwaves?", options:["Heat action plans and cooling centers","Longer working hours","No plans","Increase pavement"], a:"Heat action plans and cooling centers"},
+    {q:"Which supports carbon sequestration in soils?", options:["Cover crops and reduced tillage","Frequent plowing","Burn residues","Remove organic matter"], a:"Cover crops and reduced tillage"}
+  ],
+
+  // Level 14 (10)
+  [
+    {q:"Which legislation sets national emissions limits and targets?", options:["National determined contributions (NDCs) under Paris","Random decrees","No policy","Only tax updates"], a:"National determined contributions (NDCs) under Paris"},
+    {q:"Which is a tool to finance large green projects?", options:["Green bonds","Lottery","Junk bonds","No finance"], a:"Green bonds"},
+    {q:"True or False: Satellite monitoring helps enforce deforestation laws.", options:["True","False"], a:"True"},
+    {q:"Which alternative cooling reduces reliance on conventional AC?", options:["Passive cooling + shading","Open sun-facing glass","Increase heat absorption","Remove ventilation"], a:"Passive cooling + shading"},
+    {q:"Which approach reduces commodity-driven deforestation?", options:["Supply-chain transparency and zero-deforestation commitments","Ignore supply chains","Increase clearing","No action"], a:"Supply-chain transparency and zero-deforestation commitments"},
+    {q:"Which is a benefit of agroforestry?", options:["Multiple yields and soil benefits","Only negative outcomes","Less biodiversity","Only short-term gain"], a:"Multiple yields and soil benefits"},
+    {q:"Which is key to sustainable urban mobility planning?", options:["Integrated transit, walking and cycling","Wider highways only","Increase parking","Separate zoning for cars"], a:"Integrated transit, walking and cycling"},
+    {q:"Which reduces plastics polluting the ocean from rivers?", options:["Improve waste capture and river cleanup","Ignore rivers","Dredge to ocean","Increase dumping"], a:"Improve waste capture and river cleanup"},
+    {q:"Which is a long-term carbon sink restoration action?", options:["Reforesting degraded lands","Clear-cutting","Draining wetlands","Convert forests to farmland"], a:"Reforesting degraded lands"},
+    {q:"Which helps smallholders earn more for sustainable produce?", options:["Fair trade and certification","Exploitative middlemen","Lower prices","No market access"], a:"Fair trade and certification"}
+  ],
+
+  // Level 15 (10)
+  [
+    {q:"Which is a high-impact action for climate mitigation at scale?", options:["Rapid decarbonization of energy systems","Small lifestyle changes only","No changes","Increase fossil fuels"], a:"Rapid decarbonization of energy systems"},
+    {q:"Which is an example of nature-based climate solution?", options:["Wetland restoration","Build more concrete","Burn peatlands","Drain forests"], a:"Wetland restoration"},
+    {q:"True or False: Holistic landscape approaches combine conservation and livelihoods.", options:["True","False"], a:"True"},
+    {q:"Which policy mixes technology and nature to reach net-zero?", options:["Carbon pricing + natural sinks","Only carbon pricing","Only reforestation","Only tech"], a:"Carbon pricing + natural sinks"},
+    {q:"Which sector offers major potential for electrification to cut emissions?", options:["Transport (EVs and transit)","Only aviation","No sector","Only agriculture"], a:"Transport (EVs and transit)"},
+    {q:"Which is essential for effective conservation at large scale?", options:["Protected areas + community management","Top-down only","No monitoring","Random actions"], a:"Protected areas + community management"},
+    {q:"Which is a systemic change for sustainable food systems?", options:["Diet shifts + reduce waste + sustainable production","Keep current system","Only tech fixes","Ignore food"], a:"Diet shifts + reduce waste + sustainable production"},
+    {q:"Which investment helps scaling renewables in developing countries?", options:["International climate finance and capacity building","Only private speculation","No funding","Only fossil fuel investment"], a:"International climate finance and capacity building"},
+    {q:"True or False: Education and behavior change are crucial for sustainability transitions.", options:["True","False"], a:"True"},
+    {q:"Which cross-cutting tool accelerates climate action globally?", options:["Ambitious policy + finance + technology + equity","Only policy","Only technology","Only finance"], a:"Ambitious policy + finance + technology + equity"}
+  ]
+]; // end LEVEL_QUESTIONS
+
+/* ----------------- Game state & logic ----------------- */
+const MAX_LEVEL = 15;
+const QUESTIONS_PER_LEVEL = 10;
+let level = 1;                 // current level (1..15)
+let score = 0;                 // total correct answers across run
+let attemptsThisLevel = 0;     // attempts (answered or timed out) in current level
+let answersCounted = 0;        // correct answers count in current level (for score increment handled separately)
+let currentQuestion = null;
+let perQTimer = null;
+let challengeTimer = null;
+let qTimeLeft = 10;
+let cTimeLeft = 90;            // challenge time for current level (computed)
+let levelPool = [];            // shuffled pool for current level
+
+// UI refs
+const startCard = document.getElementById('startCard');
+const gameCard = document.getElementById('gameCard');
+const endCard = document.getElementById('endCard');
+const qText = document.getElementById('questionText');
+const optionsContainer = document.getElementById('optionsContainer');
+const qTimerEl = document.getElementById('qTimer');
+const cTimerEl = document.getElementById('cTimer');
+const attemptsDisplay = document.getElementById('attemptsDisplay');
+const scoreDisplay = document.getElementById('scoreDisplay');
+const levelBadge = document.getElementById('levelBadge');
+const roundProgress = document.getElementById('roundProgress');
+const poolCount = document.getElementById('poolCount');
+const feedbackMsg = document.getElementById('feedbackMsg');
+const nextBtn = document.getElementById('nextBtn');
+const startBtn = document.getElementById('startBtn');
+const restartBtn = document.getElementById('restartBtn');
+const homeBtn = document.getElementById('homeBtn');
+const endTitle = document.getElementById('endTitle');
+const endMessageEl = document.getElementById('endMessage');
+const finalScore = document.getElementById('finalScore');
+
+// Sounds
+const sCorrect = document.getElementById('soundCorrect');
+const sWrong = document.getElementById('soundWrong');
+const sLevelUp = document.getElementById('soundLevelUp');
+const sGameOver = document.getElementById('soundGameOver');
+
+// Utility: shuffle
+function shuffleArray(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+// Load level pool (shuffled)
+function loadLevelPool(lvl){
+  // deep clone and shuffle
+  levelPool = shuffleArray(LEVEL_QUESTIONS[lvl-1].map(q=>({...q})));
+  updatePoolCount();
+}
+
+// Update pool count display
+function updatePoolCount(){
+  const left = levelPool.length;
+  poolCount.textContent = `${left} left in this level`;
+}
+
+// Compute challenge time for level
+function challengeTimeForLevel(lvl){
+  // starts at 90s at level 1, decreases 5s per level up
+  const t = 90 - (lvl - 1) * 5;
+  return Math.max(15, t); // safety lower bound 15s
+}
+
+// Start challenge timer
+function startChallengeTimer(){
+  clearInterval(challengeTimer);
+  cTimeLeft = challengeTimeForLevel(level);
+  cTimerEl.textContent = cTimeLeft;
+  challengeTimer = setInterval(()=>{
+    cTimeLeft--;
+    cTimerEl.textContent = cTimeLeft;
+    if(cTimeLeft <= 0){
+      clearInterval(challengeTimer);
+      // challenge failed if attemptsThisLevel < QUESTIONS_PER_LEVEL
+      if(attemptsThisLevel < QUESTIONS_PER_LEVEL){
+        gameOver(`Failed to complete ${QUESTIONS_PER_LEVEL} attempts within ${challengeTimeForLevel(level)}s.`);
+      }
+    }
+  },1000);
+}
+
+// Start per-question timer
+function startPerQuestionTimer(){
+  clearInterval(perQTimer);
+  qTimeLeft = 10;
+  qTimerEl.textContent = qTimeLeft;
+  perQTimer = setInterval(()=>{
+    qTimeLeft--;
+    qTimerEl.textContent = qTimeLeft;
+    if(qTimeLeft <= 0){
+      clearInterval(perQTimer);
+      // timeout counts as attempt
+      markAttempt(null, true);
+    }
+  },1000);
+}
+
+// Render a question
+function renderQuestion(qObj){
+  qText.textContent = qObj.q;
+  optionsContainer.innerHTML = '';
+  // Shuffle options so order changes
+  const opts = shuffleArray(qObj.options);
+  for(const opt of opts){
+    const div = document.createElement('div');
+    div.className = 'option';
+    div.textContent = opt;
+    div.onclick = ()=> selectOption(div, opt);
+    optionsContainer.appendChild(div);
+  }
+}
+
+// Move to next question
+function nextQuestion(){
+  feedbackMsg.textContent = '';
+  // if pool empty (shouldn't happen), reload
+  if(levelPool.length === 0){
+    loadLevelPool(level);
+  }
+  currentQuestion = levelPool.shift();
+  updatePoolCount();
+  renderQuestion(currentQuestion);
+  startPerQuestionTimer();
+}
+
+// Option selection
+function selectOption(elem, selected){
+  if(elem.classList.contains('disabled')) return;
+  clearInterval(perQTimer);
+
+  // disable all options visually
+  Array.from(optionsContainer.children).forEach(c=>{
+    c.classList.add('disabled');
+    c.style.pointerEvents = 'none';
+  });
+
+  const correct = currentQuestion.a;
+  if(selected === correct){
+    elem.classList.add('correct');
+    score += 1;
+    try{ sCorrect.currentTime = 0; sCorrect.play(); }catch(e){}
+  } else {
+    elem.classList.add('wrong');
+    // reveal correct
+    Array.from(optionsContainer.children).forEach(c=>{
+      if(c.textContent === correct) c.classList.add('correct');
+    });
+    try{ sWrong.currentTime = 0; sWrong.play(); }catch(e){}
+  }
+
+  // record attempt
+  markAttempt(selected, false);
+}
+
+// markAttempt: increments attempts and handles progression
+function markAttempt(selected, isTimeout){
+  attemptsThisLevel += 1;
+  attemptsDisplay.textContent = attemptsThisLevel;
+  updateRoundProgress();
+  scoreDisplay.textContent = `Score: ${score}`;
+
+  // Start challenge timer when first attempt happens (if not already running)
+  if(attemptsThisLevel === 1 && (!challengeTimer || cTimeLeft === challengeTimeForLevel(level))){
+    // ensure challenge timer is started/resets at level start
+    startChallengeTimer();
+  }
+
+  // When required attempts are reached before challenge ends -> level up
+  if(attemptsThisLevel >= QUESTIONS_PER_LEVEL){
+    // success for this level
+    clearInterval(challengeTimer); challengeTimer = null;
+    try{ sLevelUp.currentTime = 0; sLevelUp.play(); }catch(e){}
+    feedbackMsg.textContent = `🎉 Level ${level} complete! Moving up...`;
+    setTimeout(()=> levelUp(), 900);
+    return;
+  }
+
+  // Otherwise, after a short pause, load next question if challenge still running
+  setTimeout(()=>{
+    if(cTimeLeft > 0){
+      nextQuestion();
+    } else {
+      // challenge expired -> gameOver handled by challenge timer
+    }
+  },450);
+}
+
+// Update round progress bar
+function updateRoundProgress(){
+  const pct = Math.min(100, (attemptsThisLevel / QUESTIONS_PER_LEVEL) * 100);
+  roundProgress.style.width = pct + '%';
+}
+
+// Level up routine
+function levelUp(){
+  if(level < MAX_LEVEL){
+    level++;
+    // reset per-level counters
+    attemptsThisLevel = 0;
+    answersCounted = 0;
+    levelBadge.textContent = `Level: ${level}`;
+    feedbackMsg.textContent = `Level ${level} started — complete ${QUESTIONS_PER_LEVEL} attempts in ${challengeTimeForLevel(level)}s.`;
+    attemptsDisplay.textContent = attemptsThisLevel;
+    roundProgress.style.width = '0%';
+    // load next level pool and start
+    loadLevelPool(level);
+    clearInterval(perQTimer);
+    clearInterval(challengeTimer);
+    perQTimer = null;
+    challengeTimer = null;
+    // start after small pause
+    setTimeout(()=>{
+      nextQuestion();
+      startChallengeTimer();
+    },700);
+  } else {
+    // Win overall
+    winGame();
+  }
+}
+
+// Next button (only moves forward if current question already attempted)
+nextBtn.onclick = ()=>{
+  const anyDisabled = Array.from(optionsContainer.children).some(c=>c.classList.contains('disabled'));
+  if(!anyDisabled){
+    feedbackMsg.textContent = 'You must answer or wait for timeout — it will count as an attempt.';
+    setTimeout(()=> feedbackMsg.textContent = '',900);
+    return;
+  }
+  if(cTimeLeft > 0){
+    // move to next question
+    nextQuestion();
+  }
+};
+
+// Win game
+function winGame(){
+  clearInterval(perQTimer); clearInterval(challengeTimer);
+  try{ sLevelUp.currentTime = 0; sLevelUp.play(); }catch(e){}
+  gameCard.style.display = 'none';
+  endTitle.textContent = "🏆 You beat the Eco Challenge!";
+  endMessageEl.textContent = "Fantastic — you completed all levels!";
+  finalScore.textContent = `Final Score: ${score}`;
+  endCard.style.display = 'block';
+}
+
+// Game over
+function gameOver(msg){
+  clearInterval(perQTimer); clearInterval(challengeTimer);
+  try{ sGameOver.currentTime = 0; sGameOver.play(); }catch(e){}
+  gameCard.style.display = 'none';
+  endTitle.textContent = "Game Over";
+  endMessageEl.textContent = msg;
+  finalScore.textContent = `Final Score: ${score}`;
+  endCard.style.display = 'block';
+}
+
+// Start game
+function startGame(){
+  // reset global state
+  level = 1;
+  score = 0;
+  attemptsThisLevel = 0;
+  answersCounted = 0;
+  levelBadge.textContent = `Level: ${level}`;
+  scoreDisplay.textContent = `Score: ${score}`;
+  attemptsDisplay.textContent = attemptsThisLevel;
+  roundProgress.style.width = '0%';
+  feedbackMsg.textContent = `Complete ${QUESTIONS_PER_LEVEL} attempts in ${challengeTimeForLevel(level)}s to level up.`;
+  // load pool for level 1
+  loadLevelPool(level);
+  // show game UI
+  startCard.style.display = 'none';
+  endCard.style.display = 'none';
+  gameCard.style.display = 'block';
+  // start first question and challenge timer
+  nextQuestion();
+  startChallengeTimer();
+}
+
+// Restart to beginning (calls startGame)
+function restartToStart(){
+  clearInterval(perQTimer); clearInterval(challengeTimer);
+  perQTimer = null; challengeTimer = null;
+  startCard.style.display = 'block';
+  gameCard.style.display = 'none';
+  endCard.style.display = 'none';
+}
+
+// loadLevelPool helper (shuffles the level's 10 questions)
+function loadLevelPool(lvl){
+  // Defensive: ensure index exists
+  if(!LEVEL_QUESTIONS[lvl-1]){
+    levelPool = [];
+    return;
+  }
+  levelPool = shuffleArray(LEVEL_QUESTIONS[lvl-1].map(q=>({...q})));
+  updatePoolCount();
+}
+
+// Initial bindings
+startBtn.addEventListener('click', startGame);
+restartBtn.addEventListener('click', ()=> { startGame(); });
+homeBtn.addEventListener('click', restartToStart);
+
+// Initialize by showing start card (default) and nothing else
+// (LEVEL_QUESTIONS already defined)
+</script>
+</body>
+</html>

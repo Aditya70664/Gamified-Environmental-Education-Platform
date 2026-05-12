@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eco Bonus Game</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Fredoka One',cursive;overflow:hidden;height:100vh;position:relative;transition:background 3s linear;}
+#game-container{position:relative;width:100vw;height:100vh;overflow:hidden;}
+.item{position:absolute;width:70px;height:70px;cursor:pointer;transition:transform 0.2s;user-select:none;z-index:5;filter:drop-shadow(0 5px 5px rgba(0,0,0,0.3));object-fit:contain;}
+.item:hover{transform:scale(1.3);}
+#scoreboard,#timer,#lives,#pauseBtn{position:absolute;font-size:26px;font-weight:bold;text-shadow:2px 2px 3px rgba(0,0,0,0.2);z-index:10;background:rgba(255,255,255,0.8);padding:10px 20px;border-radius:50px;box-shadow:0 5px 15px rgba(0,0,0,0.1);}
+#scoreboard{left:20px;color:#2e8b57;}
+#pauseBtn{left:200px;color:#ff6347;cursor:pointer;}
+#timer{right:20px;color:#ff6347;}
+#lives{left:50%;transform:translateX(-50%);color:#ff4757;}
+#overlay{position:absolute;width:100%;height:100%;background:rgba(0,0,0,0.85);color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:28px;text-align:center;z-index:100;padding:20px;}
+#title{font-size:4rem;margin-bottom:20px;color:#FFD700;text-shadow:0 5px 15px rgba(255,215,0,0.5);animation:glow 2s infinite alternate;}
+@keyframes glow{from{text-shadow:0 0 10px #FFD700,0 0 20px #FFA500;} to{text-shadow:0 0 20px #FFD700,0 0 30px #FFA500;}}
+#instructions{background:rgba(255,255,255,0.1);padding:25px;border-radius:20px;max-width:700px;margin-bottom:30px;backdrop-filter:blur(5px);border:1px solid rgba(255,255,255,0.2);}
+#instructions li{text-align:left;margin:15px 0;font-size:1.3rem;display:flex;align-items:center;}
+#instructions li i{margin-right:15px;font-size:1.5rem;}
+#startBtn{padding:18px 50px;font-size:26px;margin-top:20px;cursor:pointer;border:none;border-radius:50px;background:linear-gradient(to right,#4CAF50,#2E7D32);color:white;transition:all 0.3s;box-shadow:0 8px 20px rgba(0,0,0,0.3);position:relative;overflow:hidden;}
+#startBtn:hover{transform:scale(1.05);box-shadow:0 10px 25px rgba(0,0,0,0.4);}
+#message{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:36px;color:#ff4500;display:none;text-shadow:2px 2px #000;text-align:center;z-index:50;background:rgba(255,255,255,0.9);padding:30px;border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,0.3);}
+.combo-meter{position:absolute;font-size:24px;font-weight:bold;color:#ff9f43;text-shadow:2px 2px 3px rgba(0,0,0,0.3);opacity:0;transition:opacity 0.3s;z-index:6;}
+.level-up{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:48px;color:gold;text-shadow:0 0 10px rgba(255,215,0,0.8);opacity:0;pointer-events:none;z-index:7;}
+.progress-bar{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);width:300px;height:15px;background:rgba(255,255,255,0.7);border-radius:10px;overflow:hidden;z-index:10;box-shadow:0 3px 10px rgba(0,0,0,0.2);}
+.progress{height:100%;background:linear-gradient(to right,#4CAF50,#8BC34A);width:0%;transition:width 0.5s;border-radius:10px;}
+</style>
+</head>
+<body>
+<div id="game-container">
+  <div id="scoreboard">Eco Points: 0</div>
+  <div id="pauseBtn">⏸ Pause</div>
+  <div id="timer">Time: 60s</div>
+  <div id="lives">Lives: ❤❤❤</div>
+  <div class="progress-bar"><div class="progress"></div></div>
+  <div id="message"></div>
+  <div id="overlay">
+    <h1 id="title">🌿 Eco Bonus Game 🌿</h1>
+    <div id="instructions">
+      <ul>
+        <li><i class="fas fa-check-circle"></i> Click eco-friendly items to earn points</li>
+        <li><i class="fas fa-times-circle"></i> Avoid harmful items — 3 mistakes end the game</li>
+        <li><i class="fas fa-clock"></i> Timer starts at 60 sec, bonus +10s every 50 points</li>
+        <li><i class="fas fa-trophy"></i> Reach higher scores to unlock new backgrounds</li>
+        <li><i class="fas fa-star"></i> Combos give bonus points!</li>
+      </ul>
+    </div>
+    <button id="startBtn">Start Game</button>
+  </div>
+</div>
+
+<audio id="correctSound" preload="auto"><source src="https://assets.mixkit.co/sfx/preview/mixkit-positive-notification-951.mp3" type="audio/mpeg"></audio>
+<audio id="wrongSound" preload="auto"><source src="https://assets.mixkit.co/sfx/preview/mixkit-wrong-answer-fail-notification-946.mp3" type="audio/mpeg"></audio>
+<audio id="levelUpSound" preload="auto"><source src="https://assets.mixkit.co/sfx/preview/mixkit-achievement-bell-600.mp3" type="audio/mpeg"></audio>
+<audio id="comboSound" preload="auto"><source src="https://assets.mixkit.co/sfx/preview/mixkit-unlock-game-notification-253.mp3" type="audio/mpeg"></audio>
+
+<script>
+const gameContainer=document.getElementById('game-container');
+const scoreboard=document.getElementById('scoreboard');
+const timerDisplay=document.getElementById('timer');
+const livesDisplay=document.getElementById('lives');
+const message=document.getElementById('message');
+const overlay=document.getElementById('overlay');
+const startBtn=document.getElementById('startBtn');
+const progressBar=document.querySelector('.progress');
+const pauseBtn=document.getElementById('pauseBtn');
+const correctSound=document.getElementById('correctSound');
+const wrongSound=document.getElementById('wrongSound');
+const levelUpSound=document.getElementById('levelUpSound');
+const comboSound=document.getElementById('comboSound');
+
+let ecoPoints=0,itemSpeed=2,lives=3,timeLeft=60,lastClickTime=0,comboCount=0,level=1;
+let gameInterval,timerInterval,paused=false;
+let activeItems=[];
+
+const ecoItems=[
+    {src:"https://easydrawingguides.com/wp-content/uploads/2017/02/How-to-draw-a-cartoon-tree-20.png", points:4, required:true},
+    {src:"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRQVTP3dHJXp9MeXJzdSTg0A1jM6ljyaDvgEw&s", points:3, required:false},
+    {src:"https://img.freepik.com/premium-vector/trash-bin-clipart-vector-art-illustration_761413-26114.jpg", points:2, required:false},
+    {src:"https://justbuycycles.com/cdn/shop/products/T04726_1.png?v=1663829546&width=533", points:3, required:false},
+    {src:"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQjoHnSNu9JeBPgQHGGcgWsoF_9EVUb9qzBEKo2EJEERfM3k_wnxS6Zhwkb7eCYq_dCIXw&usqp=CAU", points:2, required:false}
+];
+const harmfulItems=[
+    "https://londonrecycles.co.uk/wp-content/uploads/2020/08/Plastic-bottle.jpg",
+    "https://images.jdmagicbox.com/quickquotes/images_main/-cq4ebbxm.jpg"
+];
+
+function updateLives(){
+    livesDisplay.textContent='❤'.repeat(lives)+'♡'.repeat(3-lives);
+    if(lives<=0) endGame("❌ No lives left! Game Over!");
+}
+
+function createItem(){
+    if(paused) return;
+    const item=document.createElement('img');
+    const isEco=Math.random()<0.6;
+    if(isEco){
+        const chosen=ecoItems[Math.floor(Math.random()*ecoItems.length)];
+        item.src=chosen.src; item.dataset.points=chosen.points;
+        item.dataset.isEco=true; item.dataset.required=chosen.required;
+    } else { item.src=harmfulItems[Math.floor(Math.random()*harmfulItems.length)]; item.dataset.isEco=false; }
+    item.classList.add('item'); item.style.left=Math.random()*(window.innerWidth-70)+'px'; item.dataset.y=-70;
+    activeItems.push(item); gameContainer.appendChild(item);
+
+    item.addEventListener('click', ()=>{
+        if(paused) return;
+        const now=new Date().getTime();
+        if(item.dataset.isEco==="true"){
+            if(now-lastClickTime<1000){comboCount++; if(comboCount>1){ecoPoints+=comboCount*5; showCombo(item); comboSound.play().catch(()=>{});}}
+            else comboCount=1;
+            ecoPoints+=parseInt(item.dataset.points);
+            correctSound.play().catch(()=>{});
+        } else {lives--; updateLives(); wrongSound.play().catch(()=>{});}
+        lastClickTime=now;
+        scoreboard.textContent=`Eco Points: ${ecoPoints}`;
+        updateProgressBar();
+        activeItems=activeItems.filter(i=>i!==item); item.remove();
+        updateBackground();
+    });
+}
+
+function moveItems(){
+    if(paused) return;
+    activeItems.forEach(item=>{
+        let y=parseFloat(item.dataset.y); y+=itemSpeed; item.dataset.y=y; item.style.top=y+'px';
+        if(y>window.innerHeight){ if(item.dataset.isEco==="true" && item.dataset.required==="true"){ ecoPoints-=5; scoreboard.textContent=`Eco Points: ${ecoPoints}`;} item.remove();}
+    });
+    activeItems=activeItems.filter(i=>i.parentElement);
+}
+
+// Pause button
+pauseBtn.addEventListener('click', ()=>{paused=!paused; pauseBtn.textContent=paused?"▶ Resume":"⏸ Pause";});
+function updateProgressBar(){progressBar.style.width=((ecoPoints%50)/50*100)+'%';}
+function showCombo(item){const rect=item.getBoundingClientRect(); const c=document.createElement('div'); c.classList.add('combo-meter'); c.innerText=`${comboCount}x COMBO! +${comboCount*5} pts`; c.style.left=rect.left+'px'; c.style.top=rect.top+'px'; c.style.opacity='1'; gameContainer.appendChild(c); setTimeout(()=>{c.style.opacity='0'; setTimeout(()=>c.remove(),300)},1000);}
+function showLevelUp(){const l=document.createElement('div'); l.classList.add('level-up'); l.innerText=`LEVEL ${level} UNLOCKED!`; l.style.opacity='1'; gameContainer.appendChild(l); levelUpSound.play().catch(()=>{}); setTimeout(()=>{l.style.opacity='0'; setTimeout(()=>l.remove(),1000)},2000);}
+
+// Smooth background colors for levels
+const levelBackgrounds = {
+    1:["#87ceeb","#ffffff"],
+    2:["#ffcc00","#ff9966"],
+    3:["#4169e1","#87ceeb"],
+    4:["#006400","#32cd32"],
+    5:["#ffd700","#ff8c00"]
+};
+
+function updateBackground(){
+    let newLevel=level;
+    if(ecoPoints>=1000 && level<5){ newLevel=5; itemSpeed+=0.5;}
+    else if(ecoPoints>=500 && level<4){ newLevel=4; itemSpeed+=0.5;}
+    else if(ecoPoints>=250 && level<3){ newLevel=3; itemSpeed+=0.5;}
+    else if(ecoPoints>=100 && level<2){ newLevel=2; itemSpeed+=0.5;}
+    if(newLevel!==level){ level=newLevel; showLevelUp();}
+    const colors=levelBackgrounds[level];
+    document.body.style.background=`linear-gradient(120deg, ${colors[0]}, ${colors[1]})`;
+}
+
+function startGame(){
+    overlay.style.display='none'; ecoPoints=0; lives=3; timeLeft=60; comboCount=0; itemSpeed=2; level=1; paused=false;
+    scoreboard.textContent="Eco Points: 0"; timerDisplay.textContent="Time: 60s"; updateLives(); updateProgressBar();
+    activeItems.forEach(i=>i.remove()); activeItems=[];
+    gameInterval=setInterval(()=>{if(Math.random()<0.25) createItem(); moveItems();},50);
+    timerInterval=setInterval(()=>{if(!paused){timeLeft--; timerDisplay.textContent=`Time: ${timeLeft}s`; if(timeLeft<=0) endGame("⏳ Time's up! Game Over!");}},1000);
+}
+
+function endGame(msg){clearInterval(gameInterval); clearInterval(timerInterval); activeItems.forEach(i=>i.remove()); activeItems=[]; message.textContent=`${msg}\nYour Eco Points: ${ecoPoints}`; message.style.display='block'; setTimeout(()=>{message.style.display='none'; overlay.style.display='flex';},3000);}
+
+startBtn.addEventListener('click', startGame);
+</script>
+</body>
+</html>

@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>EcoRise — Gamified Environmental Education</title>
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Leaflet (map) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- TensorFlow + MobileNet for basic image verification -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.12.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@3.1.0/dist/mobilenet.min.js"></script>
+
+  <!-- Anime.js for subtle animations -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+
+  <link rel="icon" href="data:,">
+  <style>
+    :root{ --accent: #16a34a; --muted: #64748b; }
+    .glass { background: rgba(255,255,255,0.6); backdrop-filter: blur(6px); }
+
+    .nav-link{ text-decoration:none; color: #334155; font-weight:500; }
+    .nav-link.active{ color: var(--accent); font-weight:600; }
+
+    #activityMap{ height: 240px; border-radius: 8px; overflow:hidden; }
+    #treeWrap { width: 160px; height: 140px; display:flex; align-items:center; justify-content:center; }
+    #treeSvg { transition: transform 350ms ease; transform-origin: center center; }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-b from-green-50 via-white to-sky-50 text-slate-800 antialiased">
+
+  <!-- NAV -->
+  <nav class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="rounded-full w-10 h-10 flex items-center justify-center text-white bg-[var(--accent)] shadow-md">🌱</div>
+      <div class="font-semibold text-xl">EcoRise</div>
+    </div>
+    <div class="space-x-3">
+      <a href="school.html" class="nav-link">Home</a>
+      <a href="dashboard.html" class="nav-link">Dashboard</a>
+      <a href="calculator.html" class="nav-link">Carbon Coach</a>
+      <a href="leaderboard.html" class="nav-link">Leaderboard</a>
+      <a href="rewards.html" class="nav-link">Rewards</a>
+      <a href="profile.html" class="nav-link">Profile</a>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <header class="max-w-6xl mx-auto px-6 py-12 grid lg:grid-cols-2 gap-10 items-center">
+    <div>
+      <h1 class="text-4xl md:text-5xl font-extrabold leading-tight">Learn • Act • Grow — your virtual ecosystem</h1>
+      <p class="mt-4 text-lg text-slate-600">A gamified platform that turns environmental learning into real actions. Designed for schools & colleges — NEP 2020 & SDG-aligned.</p>
+
+      <div class="mt-8 flex gap-3">
+        <a href="#get-started" class="inline-flex items-center gap-2 px-5 py-3 rounded-lg shadow bg-[var(--accent)] text-white">Get Started</a>
+        <a href="dashboard.html" class="inline-flex items-center gap-2 px-5 py-3 rounded-lg border">Open Demo</a>
+      </div>
+
+      <div class="mt-8 grid grid-cols-2 gap-3">
+        <div class="p-4 bg-white rounded-lg shadow-sm glass">
+          <div class="text-xs text-slate-500">Impact</div>
+          <div class="text-xl font-semibold">CO₂ saved • Trees planted</div>
+        </div>
+        <div class="p-4 bg-white rounded-lg shadow-sm glass">
+          <div class="text-xs text-slate-500">For SIH</div>
+          <div class="text-xl font-semibold">Scalable • Verifiable • Engaging</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Illustration / quick demo card -->
+    <div class="bg-white rounded-2xl p-6 shadow-lg">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="text-sm text-slate-500">Virtual Garden</div>
+          <div class="text-2xl font-bold mt-1">Seedling • Level <span id="demoLevel">1</span></div>
+        </div>
+        <div class="text-slate-500">🌳</div>
+      </div>
+
+      <div class="mt-6">
+        <div class="h-40 flex items-center justify-center bg-gradient-to-b from-emerald-100 to-white rounded-xl">
+          <div id="treeWrap">
+            <svg id="treeSvg" width="160" height="120" viewBox="0 0 160 120" aria-hidden="true">
+              <rect x="74" y="70" width="12" height="30" rx="2" fill="#7C4A2B"></rect>
+              <g id="canopy" transform="translate(80,60)">
+                <circle r="28" fill="#34D399" />
+                <circle cx="-20" cy="-6" r="18" fill="#10B981" />
+                <circle cx="20" cy="-6" r="18" fill="#34D399" />
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <div class="mt-4 text-sm text-slate-600">Complete quizzes & eco-tasks to grow your tree and unlock badges</div>
+        <div class="mt-4 flex gap-3">
+          <a href="dashboard.html" class="px-4 py-2 bg-[var(--accent)] text-white rounded-md">Open Dashboard</a>
+          <a href="rewards.html" class="px-4 py-2 border rounded-md">See Rewards</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Quick-start / profile -->
+  <section id="get-started" class="max-w-4xl mx-auto px-6 py-8">
+    <div class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-xl font-semibold">Your Profile</h2>
+
+      <!-- LOGIN BOX -->
+      <div id="loginBox">
+        <form id="quickStart" class="grid md:grid-cols-2 gap-4 mt-4">
+          <input required id="name" placeholder="Full name" class="p-3 border rounded" />
+          <input required id="email" type="email" placeholder="Email" class="p-3 border rounded" />
+          <input required id="school" placeholder="School / College" class="p-3 border rounded" />
+          <input required id="class" placeholder="Class / Dept" class="p-3 border rounded" />
+          <input required id="city" placeholder="City" class="p-3 border rounded" />
+          <div class="md:col-span-2 flex gap-3">
+            <button class="px-4 py-3 bg-[var(--accent)] text-white rounded-md" type="submit">Create Profile</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- WELCOME BOX -->
+      <div id="welcomeBox" class="hidden mt-4">
+        <p class="text-lg font-semibold">Welcome back, <span id="welcomeName"></span> 👋</p>
+        <p class="text-slate-600">School: <span id="welcomeSchool"></span></p>
+        <p class="text-slate-600">Eco Points: <span id="welcomePoints"></span></p>
+
+        <div class="flex gap-3 mt-4">
+          <a href="dashboard.html" class="px-4 py-2 bg-[var(--accent)] text-white rounded-md">Go to Dashboard</a>
+          <button id="resetDemo" class="px-4 py-2 border rounded-md">Reset Profile</button>
+        </div>
+      </div>
+
+      <p class="text-sm text-slate-500 mt-3">Data is stored in your browser only (demo purpose).</p>
+    </div>
+  </section>
+
+  <!-- Map + recent activity preview -->
+<section class="max-w-6xl mx-auto px-6 py-6">
+  <div class="bg-white shadow rounded-xl p-6">
+    <h3 class="font-bold mb-2">Community Activity Map</h3>
+    <div id="activityMap"></div>
+    <div class="text-xs text-slate-500 mt-3">
+      Markers show where tasks were completed (demo: saved in your browser).
+    </div>
+    <div id="taskMessage" class="mt-3 text-green-700 font-medium"></div>
+  </div>
+</section>
+
+<script>
+  // --- Map Setup ---
+  const map = L.map('activityMap').setView([20.5937, 78.9629], 5); // India default
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+
+  const TASK_KEY = "ecoTasks";
+
+  function loadTasks() {
+    return JSON.parse(localStorage.getItem(TASK_KEY)) || [];
+  }
+  function saveTasks(tasks) {
+    localStorage.setItem(TASK_KEY, JSON.stringify(tasks));
+  }
+
+  // Function to add a marker
+  function addTaskMarker(lat, lng, taskType) {
+    const iconColor = taskType === "plantation" ? "green" : "red";
+    const marker = L.circleMarker([lat, lng], {
+      radius: 8,
+      fillColor: iconColor,
+      color: "#000",
+      weight: 1,
+      opacity: 1,
+      fillOpacity: 0.8
+    }).addTo(map);
+
+    marker.bindPopup(
+      taskType === "plantation"
+        ? "🌳 Plantation Needed Here"
+        : "🧹 Cleaning Needed Here"
+    );
+  }
+
+  // Load saved tasks
+  const savedTasks = loadTasks();
+  savedTasks.forEach(t => addTaskMarker(t.lat, t.lng, t.taskType));
+
+  // Get user location
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(pos => {
+      const { latitude, longitude } = pos.coords;
+      map.setView([latitude, longitude], 14);
+
+      // Randomly decide plantation or cleaning needed
+      const taskType = Math.random() > 0.5 ? "plantation" : "cleaning";
+
+      // Save the task
+      const tasks = loadTasks();
+      tasks.push({ lat: latitude, lng: longitude, taskType });
+      saveTasks(tasks);
+// Add marker
+addTaskMarker(latitude, longitude, taskType);
+
+// Show message below map
+const msgBox = document.getElementById("taskMessage");
+msgBox.textContent = taskType === "plantation"
+  ? "🌱 This area needs more trees!"
+  : "🧹 This area needs cleaning!";
+
+    });
+  } else {
+    alert("Geolocation not supported in your browser.");
+  }
+</script>
+
+
+  <footer class="max-w-6xl mx-auto px-6 py-8 text-center text-sm text-slate-500">
+    Built for Smart India Hackathon — NEP 2020 & SDG-aligned • Prototype © EcoRise
+  </footer>
+
+  <!-- main application script -->
+  <script>
+    // NAV ACTIVE
+    const currentPage = window.location.pathname.split("/").pop();
+    document.querySelectorAll(".nav-link").forEach(link=>{
+      if(link.getAttribute("href")===currentPage) link.classList.add("active");
+    });
+
+    // LOCAL STORAGE KEYS
+    const KEY_USERS = 'ecoAllUsers';
+    const KEY_CURRENT = 'ecoCurrentUser';
+    function loadUsers(){ return JSON.parse(localStorage.getItem(KEY_USERS)) || []; }
+    function saveUsers(users){ localStorage.setItem(KEY_USERS, JSON.stringify(users)); }
+    function getCurrentUser(){ return JSON.parse(localStorage.getItem(KEY_CURRENT)) || null; }
+    function saveCurrentUser(user){ localStorage.setItem(KEY_CURRENT, JSON.stringify(user)); }
+
+    // SHOW LOGIN OR WELCOME
+    function showUserUI(){
+      const user = getCurrentUser();
+      if(user && user.name){
+        document.getElementById("loginBox").classList.add("hidden");
+        document.getElementById("welcomeBox").classList.remove("hidden");
+        document.getElementById("welcomeName").textContent = user.name;
+        document.getElementById("welcomeSchool").textContent = user.school;
+        document.getElementById("welcomePoints").textContent = user.points || 0;
+      } else {
+        document.getElementById("loginBox").classList.remove("hidden");
+        document.getElementById("welcomeBox").classList.add("hidden");
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", ()=>{
+      showUserUI();
+    });
+
+    // QUICK-START FORM SUBMIT
+    document.getElementById("quickStart").addEventListener("submit", e=>{
+      e.preventDefault();
+      const user = {
+        name: document.getElementById("name").value,
+        email: document.getElementById("email").value,
+        school: document.getElementById("school").value,
+        class: document.getElementById("class").value,
+        city: document.getElementById("city").value,
+        points: 0,
+        level: 1
+      };
+      saveCurrentUser(user);
+
+      let users = loadUsers();
+      const idx = users.findIndex(u=>u.email===user.email);
+      if(idx>=0) users[idx]=user; else users.push(user);
+      saveUsers(users);
+
+      showUserUI();
+      alert("Profile created! Now you can open the Dashboard.");
+    });
+
+    // RESET PROFILE
+    document.getElementById("resetDemo").addEventListener("click", ()=>{
+      localStorage.removeItem(KEY_CURRENT);
+      showUserUI();
+      alert("Profile reset. Please create a new one.");
+    });
+
+    // small hero animation
+    anime({
+      targets: '#canopy circle',
+      translateY: [-3,0],
+      duration: 1400,
+      direction: 'alternate',
+      loop: true,
+      easing: 'easeInOutSine',
+      delay: (el,i)=> i*80
+    });
+    
+
+    
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Green Guardians: Plant & Protect</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(to bottom, #a8e6cf, #dcedc1);
+      text-align: center;
+      margin: 0;
+      padding: 0;
+    }
+    h1 {
+      background: #388e3c;
+      color: white;
+      padding: 15px;
+      margin: 0;
+    }
+    #game {
+      margin: 20px auto;
+      max-width: 900px;
+    }
+    .bins {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin-top: 20px;
+    }
+    .bin {
+      width: 120px;
+      height: 150px;
+      border-radius: 10px;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .organic { background: #4caf50; }
+    .recyclable { background: #2196f3; }
+    .ewaste { background: #9e9e9e; }
+    .hazardous { background: #f44336; }
+    #waste {
+      margin-top: 30px;
+      font-size: 22px;
+      font-weight: bold;
+    }
+    #forest {
+      margin-top: 40px;
+      min-height: 200px;
+      background: #f1f8e9;
+      border: 2px dashed #388e3c;
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .tree {
+      font-size: 40px;
+      margin: 5px;
+    }
+    #status {
+      margin-top: 20px;
+      font-size: 18px;
+      font-weight: bold;
+    }
+    #result {
+      margin-top: 30px;
+      font-size: 26px;
+      font-weight: bold;
+      color: #2e7d32;
+    }
+  </style>
+</head>
+<body>
+  <h1>🌳 Green Guardians: Plant & Protect</h1>
+
+  <div id="game">
+    <div id="waste">Click "Start Game" to begin!</div>
+    
+    <div class="bins">
+      <div class="bin organic" onclick="checkBin('Organic')">Organic</div>
+      <div class="bin recyclable" onclick="checkBin('Recyclable')">Recyclable</div>
+      <div class="bin ewaste" onclick="checkBin('E-Waste')">E-Waste</div>
+      <div class="bin hazardous" onclick="checkBin('Hazardous')">Hazardous</div>
+    </div>
+    
+    <div id="forest"></div>
+    
+    <div id="status">
+      🌱 Trees Planted: <span id="trees">0</span> | ☠️ Pollution: <span id="pollution">0</span>
+    </div>
+    
+    <button onclick="startGame()">Start Game</button>
+    <div id="result"></div>
+  </div>
+
+  <script>
+    const wasteItems = [
+      {name: "Banana Peel", type: "Organic"},
+      {name: "Plastic Bottle", type: "Recyclable"},
+      {name: "Laptop Battery", type: "E-Waste"},
+      {name: "Newspaper", type: "Recyclable"},
+      {name: "Apple Core", type: "Organic"},
+      {name: "Broken Phone", type: "E-Waste"},
+      {name: "Glass Jar", type: "Recyclable"},
+      {name: "Medical Syringe", type: "Hazardous"},
+      {name: "Food Leftovers", type: "Organic"},
+      {name: "Paint Can", type: "Hazardous"}
+    ];
+    
+    let trees = 0;
+    let pollution = 0;
+    let currentWaste = null;
+    let gameOver = false;
+    
+    function startGame() {
+      trees = 0;
+      pollution = 0;
+      document.getElementById("trees").innerText = trees;
+      document.getElementById("pollution").innerText = pollution;
+      document.getElementById("forest").innerHTML = "";
+      document.getElementById("result").innerText = "";
+      gameOver = false;
+      nextWaste();
+    }
+    
+    function nextWaste() {
+      if (gameOver) return;
+      currentWaste = wasteItems[Math.floor(Math.random() * wasteItems.length)];
+      document.getElementById("waste").innerText = "🗑 Sort this item: " + currentWaste.name;
+    }
+    
+    function checkBin(selected) {
+      if (gameOver) return;
+      if (selected === currentWaste.type) {
+        trees++;
+        document.getElementById("trees").innerText = trees;
+        document.getElementById("forest").innerHTML += "<span class='tree'>🌳</span>";
+      } else {
+        pollution++;
+        document.getElementById("pollution").innerText = pollution;
+      }
+      
+      if (trees >= 10) {
+        document.getElementById("result").innerText = "🎉 Victory! The forest is thriving!";
+        gameOver = true;
+      } else if (pollution >= 5) {
+        document.getElementById("result").innerText = "☠️ Pollution has destroyed the land. Game Over!";
+        gameOver = true;
+      } else {
+        nextWaste();
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+:root {
+  --accent: #16a34a; /* Bright green */
+  --accent-dark: #166534; /* Dark green */
+  --muted: #64748b;
+}
+
+/* Glassmorphism utility */
+.glass {
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(6px);
+}
+
+/* Navbar Styles */
+.navbar {
+  display: flex;
+  gap: 0; /* No extra space between links */
+  list-style: none;
+  padding: 12px 24px;
+  background: #f8f9fa;
+  border-bottom: 1px solid #ddd;
+}
+
+.nav-link {
+  text-decoration: none;
+  color: #333;
+  font-weight: 500;
+  padding: 8px 12px; /* tighter spacing */
+  transition: all 0.3s ease;
+}
+
+.nav-link:hover {
+  color: var(--accent-dark); /* Dark green on hover */
+}
+
+.nav-link.active {
+  color: var(--accent); /* Bright green text */
+  font-weight: 600;
+  background: none; /* remove rectangle */
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 500;
+  transition: all 0.3s ease;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background: var(--accent-dark);
+}
+
+.btn-outline {
+  border: 1px solid #ccc;
+  background: #fff;
+  color: #333;
+}
+
+.btn-outline:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Cards */
+.card {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+  padding: 16px;
+  transition: transform 0.2s ease;
+}
+
+.card:hover {
+  transform: translateY(-3px);
+}
+
+/* Footer */
+footer {
+  color: var(--muted);
+  font-size: 14px;
+}

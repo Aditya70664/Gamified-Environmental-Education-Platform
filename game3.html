@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eco Mario - Trash Sorting Adventure</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #87CEEB 0%, #98FB98 100%);
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            z-index: 100;
+        }
+
+        .score-info {
+            display: flex;
+            gap: 30px;
+            align-items: center;
+        }
+
+        .score-item {
+            text-align: center;
+        }
+
+        .score-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 2px;
+        }
+
+        .score-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .mario {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background: #ff6b6b;
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            bottom: 120px;
+            left: 50px;
+            transition: all 0.3s ease;
+            z-index: 10;
+            cursor: pointer;
+        }
+
+        .mario::before {
+            content: '🍄';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 30px;
+        }
+
+        .mario.carrying::after {
+            content: attr(data-trash);
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 20px;
+        }
+
+        .dustbins {
+            position: absolute;
+            bottom: 160px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 40px;
+            z-index: 20;
+        }
+
+        .dustbin {
+            width: 80px;
+            height: 100px;
+            border-radius: 8px 8px 15px 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+            border: 3px solid rgba(0,0,0,0.2);
+        }
+
+        .dustbin::before {
+            content: '';
+            position: absolute;
+            top: -8px;
+            left: -5px;
+            right: -5px;
+            height: 12px;
+            border-radius: 15px;
+            background: inherit;
+            border: 2px solid rgba(0,0,0,0.3);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+
+        .dustbin::after {
+            content: '';
+            position: absolute;
+            top: -15px;
+            left: 25px;
+            right: 25px;
+            height: 8px;
+            background: #666;
+            border-radius: 4px;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.5);
+        }
+
+        .dustbin:hover {
+            transform: scale(1.05) translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+        }
+
+        .dustbin.correct {
+            animation: correctDrop 0.5s ease;
+        }
+
+        .dustbin.wrong {
+            animation: wrongDrop 0.5s ease;
+        }
+
+        @keyframes correctDrop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.15) translateY(-5px); filter: brightness(1.3); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes wrongDrop {
+            0% { transform: scale(1); }
+            25% { transform: translateX(-8px) scale(1.05); filter: brightness(0.7); }
+            75% { transform: translateX(8px) scale(1.05); filter: brightness(0.7); }
+            100% { transform: translateX(0) scale(1); }
+        }
+
+        .organic { 
+            background: linear-gradient(145deg, #4a7c59, #2d5016);
+            border-color: #1a2f0a;
+        }
+        .plastic { 
+            background: linear-gradient(145deg, #1976d2, #0d47a1);
+            border-color: #0a2472;
+        }
+        .paper { 
+            background: linear-gradient(145deg, #f57c00, #e65100);
+            border-color: #bf360c;
+        }
+        .metal { 
+            background: linear-gradient(145deg, #616161, #424242);
+            border-color: #212121;
+        }
+
+        .dustbin-label {
+            color: white;
+            font-weight: bold;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        .dustbin-icon {
+            font-size: 30px;
+        }
+
+        .trash-items {
+            position: absolute;
+            top: 150px;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            padding: 0 50px;
+        }
+
+        .trash-item {
+            width: 45px;
+            height: 45px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3), inset 0 2px 5px rgba(255,255,255,0.2);
+            border: 2px solid rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        .trash-item::before {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            right: 2px;
+            height: 40%;
+            background: linear-gradient(180deg, rgba(255,255,255,0.3), transparent);
+            border-radius: 8px 8px 0 0;
+            pointer-events: none;
+        }
+
+        .trash-item.organic {
+            background: linear-gradient(145deg, #66bb6a, #388e3c);
+            border-color: #2e7d32;
+        }
+
+        .trash-item.plastic {
+            background: linear-gradient(145deg, #42a5f5, #1976d2);
+            border-color: #1565c0;
+        }
+
+        .trash-item.paper {
+            background: linear-gradient(145deg, #ffa726, #f57c00);
+            border-color: #ef6c00;
+        }
+
+        .trash-item.metal {
+            background: linear-gradient(145deg, #78909c, #546e7a);
+            border-color: #455a64;
+        }
+
+        .trash-item:hover {
+            transform: scale(1.15) translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4), inset 0 2px 5px rgba(255,255,255,0.3);
+        }
+
+        .trash-item.collected {
+            opacity: 0;
+            transform: scale(0) rotate(180deg);
+        }
+
+        .level-complete {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 255, 255, 0.95);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            display: none;
+            z-index: 200;
+        }
+
+        .level-complete.show {
+            display: block;
+            animation: levelCompleteShow 0.5s ease;
+        }
+
+        @keyframes levelCompleteShow {
+            from { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+            to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        }
+
+        .reward-section {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, #ffd700, #ffed4e);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            display: none;
+            z-index: 200;
+            border: 3px solid #ff6b6b;
+        }
+
+        .reward-section.show {
+            display: block;
+            animation: rewardShow 0.8s ease;
+        }
+
+        @keyframes rewardShow {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5) rotate(-10deg); }
+            50% { transform: translate(-50%, -50%) scale(1.1) rotate(5deg); }
+            100% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+        }
+
+        .next-level-btn, .continue-btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .next-level-btn:hover, .continue-btn:hover {
+            background: #45a049;
+            transform: scale(1.05);
+        }
+
+        .points-animation {
+            position: absolute;
+            font-size: 20px;
+            font-weight: bold;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        .points-positive {
+            color: #2ecc71;
+            animation: pointsUp 1s ease-out forwards;
+        }
+
+        .points-negative {
+            color: #e74c3c;
+            animation: pointsDown 1s ease-out forwards;
+        }
+
+        @keyframes pointsUp {
+            0% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-50px); }
+        }
+
+        @keyframes pointsDown {
+            0% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(50px); }
+        }
+
+        .ground {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 80px;
+            background: linear-gradient(to bottom, #8bc34a, #689f38);
+            border-top: 5px solid #558b2f;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="hud">
+            <div class="score-info">
+                <div class="score-item">
+                    <div class="score-label">SCORE</div>
+                    <div class="score-value" id="score">0</div>
+                </div>
+                <div class="score-item">
+                    <div class="score-label">LEVEL</div>
+                    <div class="score-value" id="level">1</div>
+                </div>
+                <div class="score-item">
+                    <div class="score-label">ITEMS LEFT</div>
+                    <div class="score-value" id="itemsLeft">6</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mario" id="mario"></div>
+
+        <div class="trash-items" id="trashItems"></div>
+
+        <div class="dustbins">
+            <div class="dustbin organic" data-type="organic">
+                <div class="dustbin-icon">🥬</div>
+                <div class="dustbin-label">ORGANIC</div>
+            </div>
+            <div class="dustbin plastic" data-type="plastic">
+                <div class="dustbin-icon">🥤</div>
+                <div class="dustbin-label">PLASTIC</div>
+            </div>
+            <div class="dustbin paper" data-type="paper">
+                <div class="dustbin-icon">📄</div>
+                <div class="dustbin-label">PAPER</div>
+            </div>
+            <div class="dustbin metal" data-type="metal">
+                <div class="dustbin-icon">🥫</div>
+                <div class="dustbin-label">METAL</div>
+            </div>
+        </div>
+
+        <div class="ground"></div>
+
+        <div class="level-complete" id="levelComplete">
+            <h2>🎉 Level Complete! 🎉</h2>
+            <p>Bonus: +15 points</p>
+            <p id="levelScore"></p>
+            <button class="next-level-btn" onclick="nextLevel()">Next Level</button>
+        </div>
+
+        <div class="reward-section" id="rewardSection">
+            <h2>🏆 REWARD UNLOCKED! 🏆</h2>
+            <div id="rewardContent"></div>
+            <button class="continue-btn" onclick="hideReward()">Continue Playing</button>
+        </div>
+    </div>
+
+    <script>
+        let gameState = {
+            score: 0,
+            level: 1,
+            itemsLeft: 0,
+            carriedTrash: null,
+            totalItems: 0
+        };
+
+        const trashTypes = {
+            organic: { items: ['🍎', '🍌', '🥕', '🥬', '🍊'], color: '#8bc34a' },
+            plastic: { items: ['🥤', '🧴', '🛍️', '🥛', '🍼'], color: '#2196f3' },
+            paper: { items: ['📄', '📰', '📦', '📚', '🗞️'], color: '#ff9800' },
+            metal: { items: ['🥫', '🔧', '⚙️', '🔩', '🪙'], color: '#9e9e9e' }
+        };
+
+        const rewards = {
+            50: { title: "Eco Warrior!", content: "🌱 You're making a difference! Keep sorting!" },
+            100: { title: "Green Champion!", content: "🏆 Amazing work! The planet thanks you!" },
+            200: { title: "Recycling Master!", content: "♻️ You're a true environmental hero!" },
+            300: { title: "Earth Protector!", content: "🌍 Outstanding dedication to our planet!" },
+            500: { title: "Sustainability Legend!", content: "⭐ You've achieved legendary status!" }
+        };
+
+        function initLevel() {
+            const trashContainer = document.getElementById('trashItems');
+            trashContainer.innerHTML = '';
+            
+            const itemsPerLevel = Math.min(6 + gameState.level, 12);
+            gameState.totalItems = itemsPerLevel;
+            gameState.itemsLeft = itemsPerLevel;
+            
+            const typeKeys = Object.keys(trashTypes);
+            
+            for (let i = 0; i < itemsPerLevel; i++) {
+                const randomType = typeKeys[Math.floor(Math.random() * typeKeys.length)];
+                const randomItem = trashTypes[randomType].items[Math.floor(Math.random() * trashTypes[randomType].items.length)];
+                
+                const trashElement = document.createElement('div');
+                trashElement.className = `trash-item ${randomType}`;
+                trashElement.innerHTML = randomItem;
+                trashElement.dataset.type = randomType;
+                trashElement.dataset.item = randomItem;
+                
+                trashElement.addEventListener('click', () => pickupTrash(trashElement));
+                
+                trashContainer.appendChild(trashElement);
+            }
+            
+            updateHUD();
+        }
+
+        function pickupTrash(trashElement) {
+            if (gameState.carriedTrash || trashElement.classList.contains('collected')) return;
+            
+            gameState.carriedTrash = {
+                type: trashElement.dataset.type,
+                item: trashElement.dataset.item,
+                element: trashElement
+            };
+            
+            const mario = document.getElementById('mario');
+            mario.classList.add('carrying');
+            mario.dataset.trash = trashElement.dataset.item;
+            
+            trashElement.classList.add('collected');
+        }
+
+        function checkTrashCollision() {
+            if (gameState.carriedTrash) return; // Already carrying something
+            
+            const mario = document.getElementById('mario');
+            const marioRect = mario.getBoundingClientRect();
+            const marioCenter = {
+                x: marioRect.left + marioRect.width / 2,
+                y: marioRect.top + marioRect.height / 2
+            };
+            
+            const trashItems = document.querySelectorAll('.trash-item:not(.collected)');
+            trashItems.forEach(trashItem => {
+                const trashRect = trashItem.getBoundingClientRect();
+                const trashCenter = {
+                    x: trashRect.left + trashRect.width / 2,
+                    y: trashRect.top + trashRect.height / 2
+                };
+                
+                const distance = Math.sqrt(
+                    Math.pow(marioCenter.x - trashCenter.x, 2) + 
+                    Math.pow(marioCenter.y - trashCenter.y, 2)
+                );
+                
+                // If Mario is close enough (within 60 pixels), pick up the trash
+                if (distance < 60) {
+                    pickupTrash(trashItem);
+                }
+            });
+        }
+
+        function setupDustbins() {
+            const dustbins = document.querySelectorAll('.dustbin');
+            dustbins.forEach(dustbin => {
+                dustbin.addEventListener('click', () => dropTrash(dustbin));
+            });
+        }
+
+        function dropTrash(dustbin) {
+            if (!gameState.carriedTrash) return;
+            
+            const mario = document.getElementById('mario');
+            const isCorrect = dustbin.dataset.type === gameState.carriedTrash.type;
+            
+            if (isCorrect) {
+                gameState.score += 5;
+                dustbin.classList.add('correct');
+                showPointsAnimation(dustbin, '+5', true);
+                gameState.itemsLeft--;
+            } else {
+                gameState.score -= 5;
+                dustbin.classList.add('wrong');
+                showPointsAnimation(dustbin, '-5', false);
+                // Return trash to field
+                gameState.carriedTrash.element.classList.remove('collected');
+            }
+            
+            // Clean up mario
+            mario.classList.remove('carrying');
+            mario.removeAttribute('data-trash');
+            gameState.carriedTrash = null;
+            
+            // Remove animation classes
+            setTimeout(() => {
+                dustbin.classList.remove('correct', 'wrong');
+            }, 500);
+            
+            updateHUD();
+            checkLevelComplete();
+            checkRewards();
+        }
+
+        function showPointsAnimation(element, points, isPositive) {
+            const animation = document.createElement('div');
+            animation.className = `points-animation ${isPositive ? 'points-positive' : 'points-negative'}`;
+            animation.textContent = points;
+            
+            const rect = element.getBoundingClientRect();
+            animation.style.left = rect.left + rect.width / 2 + 'px';
+            animation.style.top = rect.top + 'px';
+            
+            document.body.appendChild(animation);
+            
+            setTimeout(() => {
+                document.body.removeChild(animation);
+            }, 1000);
+        }
+
+        function updateHUD() {
+            document.getElementById('score').textContent = gameState.score;
+            document.getElementById('level').textContent = gameState.level;
+            document.getElementById('itemsLeft').textContent = gameState.itemsLeft;
+        }
+
+        function checkLevelComplete() {
+            if (gameState.itemsLeft === 0) {
+                gameState.score += 15; // Level completion bonus
+                document.getElementById('levelScore').textContent = `Total Score: ${gameState.score}`;
+                document.getElementById('levelComplete').classList.add('show');
+                updateHUD();
+            }
+        }
+
+        function checkRewards() {
+            for (const threshold of Object.keys(rewards).sort((a, b) => b - a)) {
+                if (gameState.score >= threshold && !localStorage.getItem(`reward_${threshold}`)) {
+                    showReward(threshold);
+                    localStorage.setItem(`reward_${threshold}`, 'true');
+                    break;
+                }
+            }
+        }
+
+        function showReward(threshold) {
+            const reward = rewards[threshold];
+            document.getElementById('rewardContent').innerHTML = `
+                <h3>${reward.title}</h3>
+                <p>${reward.content}</p>
+                <p><strong>Score: ${gameState.score} points!</strong></p>
+            `;
+            document.getElementById('rewardSection').classList.add('show');
+        }
+
+        function hideReward() {
+            document.getElementById('rewardSection').classList.remove('show');
+        }
+
+        function nextLevel() {
+            gameState.level++;
+            document.getElementById('levelComplete').classList.remove('show');
+            initLevel();
+        }
+
+        // Initialize game
+        setupDustbins();
+        initLevel();
+
+        // Mario movement with arrow keys and mouse/touch
+        let isDragging = false;
+        let dragOffset = { x: 0, y: 0 };
+
+        const mario = document.getElementById('mario');
+
+        // Mouse/Touch drag functionality
+        mario.addEventListener('mousedown', startDrag);
+        mario.addEventListener('touchstart', startDrag);
+
+        function startDrag(e) {
+            isDragging = true;
+            const rect = mario.getBoundingClientRect();
+            const clientX = e.clientX || e.touches[0].clientX;
+            const clientY = e.clientY || e.touches[0].clientY;
+            
+            dragOffset.x = clientX - rect.left;
+            dragOffset.y = clientY - rect.top;
+            
+            mario.style.cursor = 'grabbing';
+            e.preventDefault();
+        }
+
+        document.addEventListener('mousemove', drag);
+        document.addEventListener('touchmove', drag);
+
+        function drag(e) {
+            if (!isDragging) return;
+            
+            const clientX = e.clientX || e.touches[0].clientX;
+            const clientY = e.clientY || e.touches[0].clientY;
+            
+            let newLeft = clientX - dragOffset.x;
+            let newTop = clientY - dragOffset.y;
+            
+            // Boundary constraints
+            newLeft = Math.max(20, Math.min(newLeft, window.innerWidth - 70));
+            newTop = Math.max(100, Math.min(newTop, window.innerHeight - 200));
+            
+            mario.style.left = newLeft + 'px';
+            mario.style.top = newTop + 'px';
+            mario.style.bottom = 'auto'; // Switch to top positioning when dragging
+            
+            // Check for collisions while moving
+            checkTrashCollision();
+            checkDustbinCollision();
+            
+            e.preventDefault();
+        }
+
+        function checkDustbinCollision() {
+            if (!gameState.carriedTrash) return; // Not carrying anything
+            
+            const mario = document.getElementById('mario');
+            const marioRect = mario.getBoundingClientRect();
+            const marioCenter = {
+                x: marioRect.left + marioRect.width / 2,
+                y: marioRect.top + marioRect.height / 2
+            };
+            
+            const dustbins = document.querySelectorAll('.dustbin');
+            dustbins.forEach(dustbin => {
+                const dustbinRect = dustbin.getBoundingClientRect();
+                const dustbinCenter = {
+                    x: dustbinRect.left + dustbinRect.width / 2,
+                    y: dustbinRect.top + dustbinRect.height / 2
+                };
+                
+                const distance = Math.sqrt(
+                    Math.pow(marioCenter.x - dustbinCenter.x, 2) + 
+                    Math.pow(marioCenter.y - dustbinCenter.y, 2)
+                );
+                
+                // If Mario is close enough to a dustbin (within 80 pixels), drop the trash
+                if (distance < 80) {
+                    dropTrash(dustbin);
+                }
+            });
+        }
+
+        document.addEventListener('mouseup', stopDrag);
+        document.addEventListener('touchend', stopDrag);
+
+        function stopDrag() {
+            if (isDragging) {
+                isDragging = false;
+                mario.style.cursor = 'pointer';
+            }
+        }
+
+        // Arrow key movement
+        document.addEventListener('keydown', (e) => {
+            const currentLeft = parseInt(mario.style.left) || 50;
+            let currentBottom = parseInt(mario.style.bottom);
+            let currentTop = parseInt(mario.style.top);
+            
+            // If using top positioning, convert to bottom
+            if (mario.style.bottom === 'auto' && currentTop) {
+                currentBottom = window.innerHeight - currentTop - 50;
+                mario.style.bottom = currentBottom + 'px';
+                mario.style.top = 'auto';
+            } else if (!currentBottom) {
+                currentBottom = 120;
+            }
+            
+            switch(e.key) {
+                case 'ArrowLeft':
+                    if (currentLeft > 20) {
+                        mario.style.left = (currentLeft - 30) + 'px';
+                        checkTrashCollision();
+                        checkDustbinCollision();
+                    }
+                    break;
+                case 'ArrowRight':
+                    if (currentLeft < window.innerWidth - 70) {
+                        mario.style.left = (currentLeft + 30) + 'px';
+                        checkTrashCollision();
+                        checkDustbinCollision();
+                    }
+                    break;
+                case 'ArrowUp':
+                    if (currentBottom < window.innerHeight - 200) {
+                        mario.style.bottom = (currentBottom + 30) + 'px';
+                        mario.style.top = 'auto';
+                        checkTrashCollision();
+                        checkDustbinCollision();
+                    }
+                    break;
+                case 'ArrowDown':
+                    if (currentBottom > 120) {
+                        mario.style.bottom = (currentBottom - 30) + 'px';
+                        mario.style.top = 'auto';
+                        checkTrashCollision();
+                        checkDustbinCollision();
+                    }
+                    break;
+            }
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97e0ac1d44d3444f',t:'MTc1NzY5MzM5OS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

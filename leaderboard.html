@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>EcoRise — Leaderboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .nav-link{ text-decoration:none; color:#333; font-weight:500; }
+    .nav-link.active{ color:#16a34a; font-weight:600; }
+    .current-user{ background-color:#d1fae5; font-weight:600; }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-b from-green-50 via-white to-sky-50 text-slate-800">
+
+  <!-- NAV -->
+  <nav class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="rounded-full w-10 h-10 flex items-center justify-center text-white bg-green-600 shadow-md">🌱</div>
+      <div class="font-semibold text-xl">EcoRise</div>
+    </div>
+    <div class="space-x-3">
+      <a href="school.html" class="nav-link">Home</a>
+      <a href="dashboard.html" class="nav-link">Dashboard</a>
+      <a href="calculator.html" class="nav-link">Carbon Coach</a>
+      <a href="leaderboard.html" class="nav-link">Leaderboard</a>
+      <a href="rewards.html" class="nav-link">Rewards</a>
+      <a href="profile.html" class="nav-link">Profile</a>
+    </div>
+  </nav>
+
+  <!-- WELCOME / LOGOUT -->
+  <section class="max-w-6xl mx-auto px-6 py-6 bg-white shadow rounded-2xl mb-6">
+    <p class="text-lg font-semibold">Hello, <span id="userName"></span> 👋</p>
+    <p class="text-slate-600">Your Eco Points: <span id="userPoints"></span></p>
+    <button id="logoutBtn" class="mt-2 px-4 py-2 border rounded-md">Logout</button>
+  </section>
+
+  <!-- LEADERBOARD -->
+  <main class="max-w-6xl mx-auto px-6 py-6">
+    <div class="bg-white shadow rounded-2xl p-6">
+      <h2 class="text-xl font-bold text-green-700 mb-4">🏆 Leaderboard</h2>
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr>
+            <th class="border-b p-2">Rank</th>
+            <th class="border-b p-2">Name</th>
+            <th class="border-b p-2">Points</th>
+            <th class="border-b p-2">Level</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboardBody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <footer class="max-w-6xl mx-auto px-6 py-8 text-center text-sm text-slate-500">
+    Built for Smart India Hackathon • Prototype © EcoRise
+  </footer>
+
+  <script>
+    // NAV ACTIVE
+    const currentPage = window.location.pathname.split("/").pop();
+    document.querySelectorAll(".nav-link").forEach(link=>{
+      if(link.getAttribute("href")===currentPage) link.classList.add("active");
+    });
+
+    // STORAGE
+    const KEY_USERS = 'ecoAllUsers';
+    const KEY_CURRENT = 'ecoCurrentUser';
+
+    function getUsers(){ return JSON.parse(localStorage.getItem(KEY_USERS)) || []; }
+    function saveUsers(users){ localStorage.setItem(KEY_USERS, JSON.stringify(users)); }
+    function getCurrentUser(){ return JSON.parse(localStorage.getItem(KEY_CURRENT)) || null; }
+
+    // --- Insert Demo Users if not already there ---
+    const demoUsers = [
+      { name: "Aditya", email: "aditya@example.com", points: 120, level: 3 },
+      { name: "Abhisek Verman", email: "priya@example.com", points: 95, level: 2 },
+      { name: "Rahul Mehta", email: "rahul@example.com", points: 75, level: 2 },
+      { name: "Sneha Kapoor", email: "sneha@example.com", points: 60, level: 1 }
+    ];
+
+    let allUsers = getUsers();
+
+    demoUsers.forEach(demo => {
+      if(!allUsers.find(u => u.email === demo.email)){
+        allUsers.push(demo);
+      }
+    });
+
+    saveUsers(allUsers);
+
+    // WELCOME / LOGOUT
+    const userNameEl = document.getElementById("userName");
+    const userPointsEl = document.getElementById("userPoints");
+    const logoutBtn = document.getElementById("logoutBtn");
+    let currentUser = getCurrentUser();
+
+    if(!currentUser){
+      alert("Please log in first!");
+      location.href = "school.html";
+    } else {
+      userNameEl.textContent = currentUser.name;
+      userPointsEl.textContent = currentUser.points;
+    }
+
+    logoutBtn.addEventListener("click", ()=>{
+      localStorage.removeItem(KEY_CURRENT);
+      alert("Logged out!");
+      location.href = "school.html";
+    });
+
+    // POPULATE LEADERBOARD
+    const leaderboardBody = document.getElementById("leaderboardBody");
+    function renderLeaderboard(){
+      const users = getUsers().sort((a,b)=>b.points - a.points);
+      leaderboardBody.innerHTML = "";
+      users.forEach((user, index)=>{
+        const tr = document.createElement("tr");
+        if(currentUser && user.name === currentUser.name) tr.classList.add("current-user");
+        tr.innerHTML = `
+          <td class="border-b p-2">${index+1}</td>
+          <td class="border-b p-2">${user.name}</td>
+          <td class="border-b p-2">${user.points}</td>
+          <td class="border-b p-2">${user.level}</td>
+        `;
+        leaderboardBody.appendChild(tr);
+      });
+    }
+
+    renderLeaderboard();
+  </script>
+
+</body>
+</html>

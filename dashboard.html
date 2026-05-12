@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>EcoRise — Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    .nav-link { text-decoration: none; color: #333; font-weight: 500; transition: color 0.3s ease; }
+    .nav-link.active { color: #16a34a; font-weight: 600; }
+    .badge { display: inline-block; padding: 0.4rem 0.8rem; border-radius: 9999px; font-size: 0.8rem; font-weight: 600; background: #e2f8e6; color: #166534; margin: 0.25rem; }
+    #aiCoach { animation: fadeIn 1s ease-in-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-b from-green-50 via-white to-sky-50 text-slate-800">
+
+  <!-- NAV -->
+  <nav class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="rounded-full w-10 h-10 flex items-center justify-center text-white bg-green-600 shadow-md">🌱</div>
+      <div class="font-semibold text-xl">EcoRise</div>
+    </div>
+    <div class="space-x-3">
+      <a href="school.html" class="nav-link">Home</a>
+      <a href="dashboard.html" class="nav-link">Dashboard</a>
+      <a href="calculator.html" class="nav-link">Carbon Coach</a>
+      <a href="leaderboard.html" class="nav-link">Leaderboard</a>
+      <a href="rewards.html" class="nav-link">Rewards</a>
+      <a href="profile.html" class="nav-link">Profile</a>
+    </div>
+  </nav>
+
+  <!-- DASHBOARD -->
+  <main class="max-w-6xl mx-auto px-6 py-12 space-y-10">
+    <!-- WELCOME -->
+    <section id="welcomeUser" class="bg-white shadow rounded-2xl p-6">
+      <p class="text-lg font-semibold">Welcome back, <span id="userName"></span> 👋</p>
+      <p class="text-slate-600">Your Eco Points: <span id="userPoints"></span></p>
+      <button id="logoutBtn" class="mt-2 px-4 py-2 border rounded-md">Logout</button>
+    </section>
+
+    <!-- PROGRESS CHART -->
+    <section class="bg-white shadow rounded-2xl p-6">
+      <h2 class="text-xl font-bold text-green-700 mb-4">🌍 Your Eco Journey</h2>
+      <canvas id="progressChart" height="100"></canvas>
+    </section>
+
+    <!-- HABIT TRACKER -->
+    <section class="bg-white shadow rounded-2xl p-6">
+      <h2 class="text-xl font-bold text-green-700 mb-4">✅ Daily Eco Habit Tracker</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <button class="habit-btn bg-green-100 rounded-xl p-4 hover:bg-green-200" data-points="10">🚲 Bike to School</button>
+        <button class="habit-btn bg-green-100 rounded-xl p-4 hover:bg-green-200" data-points="5">💡 Save Electricity</button>
+        <button class="habit-btn bg-green-100 rounded-xl p-4 hover:bg-green-200" data-points="8">🌳 Plant a Tree</button>
+        <button class="habit-btn bg-green-100 rounded-xl p-4 hover:bg-green-200" data-points="6">♻️ Recycle Waste</button>
+      </div>
+      <p class="mt-4 text-sm text-gray-600">Click your completed habits daily to earn points!</p>
+    </section>
+
+        <!-- GAMES SECTION -->
+    <section class="bg-white shadow rounded-2xl p-6">
+      <h2 class="text-xl font-bold text-green-700 mb-4">🎮 Eco Games</h2>
+      <p class="text-gray-600 mb-6">Play fun eco-friendly games and earn extra points!</p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Game 1 -->
+        <div class="bg-green-50 rounded-xl p-4 shadow hover:shadow-md transition">
+          <h3 class="font-semibold text-lg text-green-700">♻️ Trash Sorter</h3>
+          <p class="text-sm text-gray-600 mt-1">Sort waste into the correct bins to earn eco points.</p>
+          <a href="game3.html" class="mt-3 inline-block px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">Play</a>
+        </div>
+
+        <!-- Game 2 -->
+        <div class="bg-green-50 rounded-xl p-4 shadow hover:shadow-md transition">
+          <h3 class="font-semibold text-lg text-green-700">🌳 Eco Quiz</h3>
+          <p class="text-sm text-gray-600 mt-1">Test your knowledge about the environment and eco-friendly habits.</p>
+          <a href="game1.html" class="mt-3 inline-block px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">Play</a>
+        </div>
+
+        <!-- Game 3 -->
+        <div class="bg-green-50 rounded-xl p-4 shadow hover:shadow-md transition">
+          <h3 class="font-semibold text-lg text-green-700">💡 Eco Items Picker</h3>
+          <p class="text-sm text-gray-600 mt-1">Pick the correct eco-friendly items and avoid harmful ones.</p>
+          <a href="game2.html" class="mt-3 inline-block px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">Play</a>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- VOICE LOGGING -->
+    <section class="bg-white shadow rounded-2xl p-6">
+      <h2 class="text-xl font-bold text-green-700">🎙 Log a Task by Voice</h2>
+      <p class="text-gray-600 mb-4">Say things like "I planted a tree" or "I cycled to school".</p>
+      <button id="startVoiceBtn" class="px-4 py-2 bg-green-600 text-white rounded-lg shadow hover:bg-green-700">🎤 Start Speaking</button>
+      <p id="voiceResult" class="mt-3 text-gray-700 italic"></p>
+    </section>
+
+    <!-- GROWING AVATAR -->
+    <section class="bg-white shadow rounded-2xl p-6 text-center">
+      <h2 class="text-xl font-bold text-green-700 mb-4">🌱 Your Eco Avatar</h2>
+      <div id="ecoAvatar" class="text-6xl">🌱</div>
+      <p class="mt-2 text-gray-600">Your tree grows as you earn more eco points!</p>
+    </section>
+
+    <!-- BADGES -->
+    <section class="bg-white shadow rounded-2xl p-6">
+      <h2 class="text-xl font-bold text-green-700 mb-4">🏅 Achievements</h2>
+      <div id="badges" class="flex flex-wrap"></div>
+    </section>
+
+    <!-- CHALLENGE SECTION -->
+<section class="bg-white shadow rounded-2xl p-6">
+  <h2 class="text-xl font-bold text-green-700 mb-4">🔥 Eco Challenges</h2>
+
+  <!-- Form to add a new challenge -->
+  <form id="challengeForm" class="flex gap-2 mb-4">
+    <input id="challengeInput" type="text" placeholder="Type your challenge..." class="flex-1 p-2 border rounded-md" required>
+    <button type="submit" class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700">Add</button>
+  </form>
+
+  <!-- List of user challenges -->
+  <ul id="challengeList" class="list-disc pl-5 text-slate-700 space-y-2"></ul>
+</section>
+
+
+    <!-- AI TIP -->
+    <section class="bg-white shadow rounded-2xl p-6">
+      <h2 class="text-xl font-bold text-green-700 mb-4">💡 Smart Eco Tip</h2>
+      <p id="ecoTip" class="text-gray-700 italic">Click to get your eco-friendly tip of the day!</p>
+      <button id="newTipBtn" class="mt-4 px-4 py-2 bg-green-600 text-white rounded-lg">Get New Tip</button>
+    </section>
+
+    <!-- AI COACH -->
+    <section class="bg-white shadow rounded-2xl p-6">
+      <h2 class="text-xl font-bold text-green-700">🤖 Your AI Eco-Coach</h2>
+      <p id="aiCoach" class="mt-3 text-gray-700">Loading tips...</p>
+    </section>
+  </main>
+
+  <footer class="max-w-6xl mx-auto px-6 py-8 text-center text-sm text-slate-500">
+    Built for Smart India Hackathon • Prototype © EcoRise
+  </footer>
+
+  <script>
+    // NAV ACTIVE
+    const currentPage = window.location.pathname.split("/").pop();
+    document.querySelectorAll(".nav-link").forEach(link=>{
+      if(link.getAttribute("href")===currentPage) link.classList.add("active");
+    });
+
+    // STORAGE
+    const KEY_USERS = 'ecoAllUsers';
+    const KEY_CURRENT = 'ecoCurrentUser';
+    function loadUsers(){ return JSON.parse(localStorage.getItem(KEY_USERS)) || []; }
+    function saveUsers(users){ localStorage.setItem(KEY_USERS, JSON.stringify(users)); }
+    function getCurrentUser(){ return JSON.parse(localStorage.getItem(KEY_CURRENT)) || {name:"Demo User", points:0, level:1}; }
+    function saveCurrentUser(user){ localStorage.setItem(KEY_CURRENT, JSON.stringify(user)); }
+
+    // WELCOME / LOGOUT
+    const userNameEl = document.getElementById("userName");
+    const userPointsEl = document.getElementById("userPoints");
+    const logoutBtn = document.getElementById("logoutBtn");
+    let user = getCurrentUser();
+    userNameEl.textContent = user.name;
+    userPointsEl.textContent = user.points || 0;
+
+    logoutBtn.addEventListener("click", ()=>{
+      localStorage.removeItem(KEY_CURRENT);
+      alert("Logged out!");
+      location.href = "school.html";
+    });
+
+    // PROGRESS CHART
+    const ctx = document.getElementById("progressChart").getContext("2d");
+    const progressChart = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+        datasets: [{ label:"Eco Points", data:[12,19,7,15,20,25,30], borderColor:"#16a34a", backgroundColor:"rgba(22,163,74,0.2)", tension:0.3, fill:true }]
+      },
+      options:{ responsive:true, plugins:{ legend:{ display:false } } }
+    });
+
+    // HABIT TRACKER
+    const habitBtns = document.querySelectorAll(".habit-btn");
+    habitBtns.forEach(btn=>{
+      btn.addEventListener("click", ()=>{
+        const points = Number(btn.dataset.points);
+        user.points += points;
+        user.level = Math.floor(user.points/50)+1;
+        saveCurrentUser(user);
+
+        let users = loadUsers();
+        const idx = users.findIndex(u=>u.name===user.name);
+        if(idx>=0) users[idx]=user; else users.push(user);
+        saveUsers(users);
+
+        updateAvatar();
+        updateBadges();
+        updateCoach();
+        userPointsEl.textContent = user.points;
+        alert(`+${points} points! Total: ${user.points}`);
+      });
+    });
+    
+
+    // AVATAR
+    function updateAvatar(){
+      const avatar = document.getElementById("ecoAvatar");
+      if(user.points<20) avatar.textContent="🌱";
+      else if(user.points<50) avatar.textContent="🌿";
+      else if(user.points<100) avatar.textContent="🌳";
+      else avatar.textContent="🏞️";
+    }
+
+    // BADGES
+    function updateBadges(){
+      const badgeContainer = document.getElementById("badges");
+      badgeContainer.innerHTML="";
+      if(user.points>=10) badgeContainer.innerHTML+=`<span class="badge">🌟 Starter</span>`;
+      if(user.points>=50) badgeContainer.innerHTML+=`<span class="badge">🌿 Green Warrior</span>`;
+      if(user.points>=100) badgeContainer.innerHTML+=`<span class="badge">🌍 Earth Hero</span>`;
+      if(user.points>=200) badgeContainer.innerHTML+=`<span class="badge">🏆 Eco Legend</span>`;
+    }
+    
+
+    // AI ECO TIPS
+    const tips = ["Switch off lights when not in use 🌍","Carry a reusable water bottle 🚰","Plant a tree 🌳","Use public transport 🚌","Segregate waste ♻️","Reduce meat consumption 🥗"];
+    document.getElementById("newTipBtn").addEventListener("click", ()=>{
+      const randomTip = tips[Math.floor(Math.random()*tips.length)];
+      document.getElementById("ecoTip").textContent = randomTip;
+    });
+
+    // VOICE TASK LOGGING
+    const startBtn = document.getElementById("startVoiceBtn");
+    const voiceResult = document.getElementById("voiceResult");
+    let recognition;
+    if('webkitSpeechRecognition' in window){
+      recognition = new webkitSpeechRecognition();
+      recognition.lang="en-IN"; recognition.continuous=false; recognition.interimResults=false;
+
+      recognition.onresult = (event)=>{
+        const transcript = event.results[0][0].transcript;
+        voiceResult.textContent="You said: "+transcript;
+        user.points += 10;
+        user.level = Math.floor(user.points/50)+1;
+        saveCurrentUser(user);
+        let users = loadUsers();
+        const idx = users.findIndex(u=>u.name===user.name);
+        if(idx>=0) users[idx]=user; else users.push(user);
+        saveUsers(users);
+        updateAvatar(); updateBadges(); updateCoach();
+        userPointsEl.textContent = user.points;
+      };
+      recognition.onerror=(err)=>{voiceResult.textContent="Error: "+err.error;}
+    } else { startBtn.disabled=true; voiceResult.textContent="Voice not supported.";}
+    startBtn.addEventListener("click", ()=>{recognition.start(); voiceResult.textContent="Listening...";});
+
+    // AI COACH
+    function updateCoach(){
+      const coachEl = document.getElementById("aiCoach");
+      if(user.points<50) coachEl.textContent=`Great start, ${user.name}! Try small eco-habits. 🌱`;
+      else if(user.points<150) coachEl.textContent=`Awesome work, ${user.name}! You're growing steady. 💪`;
+      else if(user.points<300) coachEl.textContent=`Incredible progress, ${user.name}! You're an Eco Hero 🌍`;
+      else coachEl.textContent=`Legendary, ${user.name}! 🌟`;
+    }
+
+    // INIT
+    document.addEventListener("DOMContentLoaded", ()=>{
+      updateAvatar(); updateBadges(); updateCoach();
+    });
+
+    // Key for storing challenges in localStorage
+const KEY_CHALLENGES = "ecoChallenges";
+
+// Grab form and list elements
+const challengeForm = document.getElementById("challengeForm");
+const challengeInput = document.getElementById("challengeInput");
+const challengeList = document.getElementById("challengeList");
+
+// Get challenges from localStorage or default ones
+function getChallenges(){
+  return JSON.parse(localStorage.getItem(KEY_CHALLENGES)) || [
+    "Plant 5 trees in your neighborhood 🌳",
+    "Avoid plastic bottles for 1 week 🚯",
+    "Cycle to school/college for 3 days 🚴"
+  ];
+}
+
+// Save challenges to localStorage
+function saveChallenges(challenges){
+  localStorage.setItem(KEY_CHALLENGES, JSON.stringify(challenges));
+}
+
+// Render challenges in the list
+function renderChallenges(){
+  const challenges = getChallenges();
+  challengeList.innerHTML = "";
+  challenges.forEach(ch => {
+    const li = document.createElement("li");
+    li.textContent = ch;
+    challengeList.appendChild(li);
+  });
+}
+
+// Handle new challenge submission
+challengeForm.addEventListener("submit", e => {
+  e.preventDefault();
+  const newChallenge = challengeInput.value.trim();
+  if(newChallenge){
+    const challenges = getChallenges();
+    challenges.push(newChallenge);
+    saveChallenges(challenges);
+    renderChallenges();
+    challengeInput.value = "";
+  }
+});
+
+// Initial render
+renderChallenges();
+
+      
+  </script>
+</body>
+</html>

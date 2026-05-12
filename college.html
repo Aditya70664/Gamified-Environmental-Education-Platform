@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>EcoRise — College Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-b from-sky-50 via-white to-green-50 text-slate-800">
+
+  <!-- NAV -->
+  <nav class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="rounded-full w-10 h-10 flex items-center justify-center text-white bg-blue-600 shadow-md">🎓</div>
+      <div class="font-semibold text-xl">EcoRise College</div>
+    </div>
+    <div class="space-x-3">
+      <a href="clghome.html" class="font-medium">Home</a>
+      <a href="college.html" class="font-medium text-blue-600">Dashboard</a>
+      <a href="calculator.html" class="font-medium">Carbon Coach</a>
+      <a href="clgleaderboard.html" class="font-medium">Leaderboard</a>
+      <a href="clgrewards.html" class="font-medium">Rewards</a>
+      <a href="profile.html" class="font-medium">Profile</a>
+    </div>
+  </nav>
+
+  <main class="max-w-5xl mx-auto px-6 py-10 space-y-10">
+
+    <!-- Profile Section -->
+    <section class="bg-white shadow rounded-lg p-6">
+      <h2 class="text-xl font-bold mb-2">👤 Welcome Back</h2>
+      <p id="profileInfo" class="text-slate-600">Loading profile...</p>
+    </section>
+
+    <!-- Progress & Virtual Tree -->
+    <section class="grid md:grid-cols-2 gap-6">
+      <!-- Progress -->
+      <div class="bg-white shadow rounded-lg p-6">
+        <h2 class="text-xl font-bold mb-4">🌍 Your Progress</h2>
+        <p><strong>Points:</strong> <span id="userPoints">0</span></p>
+        <p><strong>Level:</strong> <span id="userLevel">1</span></p>
+        <p><strong>CO₂ Saved:</strong> <span id="userCO2">0</span> kg</p>
+        <div class="mt-4 w-full bg-slate-200 h-3 rounded">
+          <div id="progressBar" class="h-3 bg-blue-600 rounded" style="width:0%"></div>
+        </div>
+      </div>
+
+      <!-- Virtual Tree -->
+      <div class="bg-white shadow rounded-lg p-6 flex flex-col items-center">
+        <h2 class="text-xl font-bold mb-4">🌳 Your Virtual Tree</h2>
+        <svg id="treeSvg" width="120" height="160" viewBox="0 0 120 160">
+          <rect x="54" y="100" width="12" height="40" rx="2" fill="#7C4A2B"></rect>
+          <g id="treeCanopy" transform="translate(60,90)">
+            <circle r="28" fill="#3B82F6" />
+            <circle cx="-20" cy="-6" r="18" fill="#2563EB" />
+            <circle cx="20" cy="-6" r="18" fill="#3B82F6" />
+          </g>
+        </svg>
+        <p class="mt-3 text-sm text-slate-600">Tree grows as you earn points 🌱</p>
+      </div>
+    </section>
+
+    <!-- Challenge of the Week -->
+    <section class="bg-white shadow rounded-lg p-6">
+      <h2 class="text-xl font-bold mb-4">🔥 Challenge of the Week</h2>
+      <p class="text-slate-600 mb-3">
+        Form a team with your classmates and collectively save <strong>5kg CO₂</strong> this week!
+      </p>
+      <button class="mt-2 px-4 py-2 bg-blue-600 text-white rounded">Join Challenge</button>
+      <div id="weeklyChallengeBox" class="mt-4 text-sm text-slate-500"></div>
+    </section>
+
+    <!-- Eco Quiz -->
+    <section class="bg-white shadow rounded-lg p-6">
+      <h2 class="text-xl font-bold mb-4">📘 Eco Quiz</h2>
+      <div id="quizBox">
+        <p id="quizQuestion" class="font-medium"></p>
+        <div id="quizOptions" class="mt-3 space-y-2"></div>
+        <button onclick="nextQuestion()" class="mt-4 px-4 py-2 bg-blue-600 text-white rounded">Next</button>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="text-center text-sm text-slate-500 py-6">
+    Built for Smart India Hackathon — Prototype © EcoRise
+  </footer>
+
+  <script src="college.js"></script>
+</body>
+</html>
